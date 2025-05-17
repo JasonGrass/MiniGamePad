@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "GamePad.App (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "GamePad.App (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
