@@ -5,6 +5,8 @@ VisualStudioVersion = 17.14.36015.10
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GamePad.App", "GamePad.App\GamePad.App.csproj", "{63ABB8FC-426F-4DBA-AB68-49B32B3276F4}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GamePad.UI", "GamePad.UI\GamePad.UI.csproj", "{8F65A5FE-32E3-4660-80A1-C65073A78C94}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|ARM64 = Debug|ARM64
@@ -33,6 +35,18 @@ Global
 		{63ABB8FC-426F-4DBA-AB68-49B32B3276F4}.Release|x86.ActiveCfg = Release|x86
 		{63ABB8FC-426F-4DBA-AB68-49B32B3276F4}.Release|x86.Build.0 = Release|x86
 		{63ABB8FC-426F-4DBA-AB68-49B32B3276F4}.Release|x86.Deploy.0 = Release|x86
+		{8F65A5FE-32E3-4660-80A1-C65073A78C94}.Debug|ARM64.ActiveCfg = Debug|Any CPU
+		{8F65A5FE-32E3-4660-80A1-C65073A78C94}.Debug|ARM64.Build.0 = Debug|Any CPU
+		{8F65A5FE-32E3-4660-80A1-C65073A78C94}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{8F65A5FE-32E3-4660-80A1-C65073A78C94}.Debug|x64.Build.0 = Debug|Any CPU
+		{8F65A5FE-32E3-4660-80A1-C65073A78C94}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{8F65A5FE-32E3-4660-80A1-C65073A78C94}.Debug|x86.Build.0 = Debug|Any CPU
+		{8F65A5FE-32E3-4660-80A1-C65073A78C94}.Release|ARM64.ActiveCfg = Release|Any CPU
+		{8F65A5FE-32E3-4660-80A1-C65073A78C94}.Release|ARM64.Build.0 = Release|Any CPU
+		{8F65A5FE-32E3-4660-80A1-C65073A78C94}.Release|x64.ActiveCfg = Release|Any CPU
+		{8F65A5FE-32E3-4660-80A1-C65073A78C94}.Release|x64.Build.0 = Release|Any CPU
+		{8F65A5FE-32E3-4660-80A1-C65073A78C94}.Release|x86.ActiveCfg = Release|Any CPU
+		{8F65A5FE-32E3-4660-80A1-C65073A78C94}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
