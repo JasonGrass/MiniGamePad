@@ -6,9 +6,51 @@
     xmlns:local="using:GamePad.UI.View"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewModel="using:GamePad.Interactive.ViewModel"
+    d:DataContext="{d:DesignInstance viewModel:MainViewModel}"
     mc:Ignorable="d">
 
-    <Grid>
-        <TextBlock>HELLO</TextBlock>
+    <Grid Margin="2">
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+
+        </Grid.RowDefinitions>
+
+        <!-- 顶部工具栏 -->
+        <Grid Grid.Row="0">
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0">
+                <TextBox
+                    VerticalContentAlignment="Center" TextAlignment="Left" PlaceholderText="请输入搜索内容..."
+                    FontSize="24" />
+            </Grid>
+
+            <StackPanel
+                Grid.Column="1" Orientation="Horizontal">
+                <Button
+                    Width="48" Height="48" Margin="8,0">
+                    Search
+                </Button>
+                <Button
+                    Width="48" Height="48" Margin="0,0,8,0">
+                    Setting
+                </Button>
+                <TextBlock
+                    Margin="0,0,8,0" VerticalAlignment="Center" FontSize="26"
+                    TextAlignment="Center"
+                    Text="{Binding CurrentTime}">
+                </TextBlock>
+            </StackPanel>
+        </Grid>
+
+
+
     </Grid>
 </UserControl>

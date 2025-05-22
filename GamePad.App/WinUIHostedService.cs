@@ -29,7 +29,7 @@ public class WinUiHostedService<TApplication> : IHostedService, IDisposable
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        var thread = new Thread(Main);
+        var thread = new Thread(Main) { Name = "UI" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         return Task.CompletedTask;
@@ -46,9 +46,9 @@ public class WinUiHostedService<TApplication> : IHostedService, IDisposable
         Application.Start(
             (p) =>
             {
-                var context = new DispatcherQueueSynchronizationContext(
-                    DispatcherQueue.GetForCurrentThread()
-                );
+                var dispatcherQueue = DispatcherQueue.GetForCurrentThread();
+                Startup.DispatcherQueue = dispatcherQueue;
+                var context = new DispatcherQueueSynchronizationContext(dispatcherQueue);
                 SynchronizationContext.SetSynchronizationContext(context);
                 var application = new TApplication();
             }
