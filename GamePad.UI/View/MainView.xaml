@@ -9,11 +9,13 @@
     xmlns:viewModel="using:GamePad.Interactive.ViewModel"
     xmlns:animatedVisuals="using:Microsoft.UI.Xaml.Controls.AnimatedVisuals"
     xmlns:converter="using:GamePad.UI.Converter"
+    xmlns:models="using:GamePad.Interactive.Models"
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:controls1="using:CommunityToolkit.WinUI.Controls"
     d:DataContext="{d:DesignInstance viewModel:MainViewModel}"
     mc:Ignorable="d">
 
     <UserControl.Resources>
-
 
     </UserControl.Resources>
 
@@ -22,7 +24,6 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition />
-
         </Grid.RowDefinitions>
 
         <!-- 顶部工具栏 -->
@@ -75,8 +76,79 @@
 
         </Grid>
 
+        <!-- 内容区域 - 卡片列表 -->
+        <ScrollViewer
+            Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ItemsRepeater
+                Margin="10"
+                ItemsSource="{Binding RecentGameCards}">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout
+                        MinItemWidth="200" MinItemHeight="280" MinRowSpacing="8"
+                        MinColumnSpacing="8" ItemsJustification="Start" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="models:GameCardViewObject">
+                        <Grid
+                            Width="200" Height="280" Margin="4"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            CornerRadius="8" BorderThickness="1"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="180" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
 
+                            <!-- 卡片图片 -->
+                            <!--<Image
+                                Grid.Row="0"
+                                Source="{Binding ImagePath}"
+                                Stretch="UniformToFill" />-->
 
+                            <Rectangle
+                                Grid.Row="0" Stroke="Aqua" Fill="Bisque">
+                            </Rectangle>
+
+                            <!-- 卡片信息 -->
+                            <StackPanel
+                                Grid.Row="1" Margin="4,2">
+                                <TextBlock
+                                    Text="{Binding Name}"
+                                    FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis" />
+
+                                <ItemsRepeater
+                                    Margin="0,4,0,4"
+                                    ItemsSource="{Binding Labels}">
+                                    <ItemsRepeater.Layout>
+                                        <controls1:WrapLayout
+                                            Orientation="Horizontal" HorizontalSpacing="4" />
+                                    </ItemsRepeater.Layout>
+                                    <ItemsRepeater.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Border
+                                                Padding="4,2" Background="LightSeaGreen" Opacity="0.7"
+                                                CornerRadius="4">
+                                                <TextBlock
+                                                    HorizontalAlignment="Center" HorizontalTextAlignment="Center"
+                                                    Text="{Binding}"
+                                                    FontSize="12" Foreground="Black" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsRepeater.ItemTemplate>
+                                </ItemsRepeater>
+
+                                <TextBlock
+                                    Margin="0,0,0,2"
+                                    Text="{Binding Description}"
+                                    FontSize="12" TextWrapping="Wrap" Opacity="0.8"
+                                    MaxLines="2" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+
+            </ItemsRepeater>
+        </ScrollViewer>
 
     </Grid>
 </UserControl>
