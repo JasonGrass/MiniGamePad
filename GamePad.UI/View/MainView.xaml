@@ -7,8 +7,15 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewModel="using:GamePad.Interactive.ViewModel"
+    xmlns:animatedVisuals="using:Microsoft.UI.Xaml.Controls.AnimatedVisuals"
+    xmlns:converter="using:GamePad.UI.Converter"
     d:DataContext="{d:DesignInstance viewModel:MainViewModel}"
     mc:Ignorable="d">
+
+    <UserControl.Resources>
+
+
+    </UserControl.Resources>
 
     <Grid Margin="2">
 
@@ -20,27 +27,44 @@
 
         <!-- 顶部工具栏 -->
         <Grid Grid.Row="0">
-
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
+            <!-- 搜索框 -->
             <Grid Grid.Column="0">
                 <TextBox
-                    VerticalContentAlignment="Center" TextAlignment="Left" PlaceholderText="请输入搜索内容..."
-                    FontSize="24" />
+                    x:Name="SearchTextBox" VerticalContentAlignment="Center"
+                    Visibility="{x:Bind IsSearchInputVisible, Mode=TwoWay, Converter={StaticResource Boolean2VisibleConverter}}"
+                    TextAlignment="Left" PlaceholderText="请输入搜索内容..." FontSize="24">
+                </TextBox>
             </Grid>
 
             <StackPanel
                 Grid.Column="1" Orientation="Horizontal">
                 <Button
-                    Width="48" Height="48" Margin="8,0">
-                    Search
+                    Width="48" Height="48" Margin="8,0"
+                    Click="SearchButton_OnClick">
+                    <AnimatedIcon>
+                        <AnimatedIcon.Source>
+                            <animatedVisuals:AnimatedFindVisualSource />
+                        </AnimatedIcon.Source>
+                        <AnimatedIcon.FallbackIconSource>
+                            <SymbolIconSource Symbol="Find" />
+                        </AnimatedIcon.FallbackIconSource>
+                    </AnimatedIcon>
                 </Button>
                 <Button
                     Width="48" Height="48" Margin="0,0,8,0">
-                    Setting
+                    <AnimatedIcon>
+                        <AnimatedIcon.Source>
+                            <animatedVisuals:AnimatedSettingsVisualSource />
+                        </AnimatedIcon.Source>
+                        <AnimatedIcon.FallbackIconSource>
+                            <SymbolIconSource Symbol="Setting" />
+                        </AnimatedIcon.FallbackIconSource>
+                    </AnimatedIcon>
                 </Button>
                 <TextBlock
                     Margin="0,0,8,0" VerticalAlignment="Center" FontSize="26"
@@ -48,7 +72,9 @@
                     Text="{Binding CurrentTime}">
                 </TextBlock>
             </StackPanel>
+
         </Grid>
+
 
 
 

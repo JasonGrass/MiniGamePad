@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
@@ -21,9 +22,34 @@ namespace GamePad.UI.View;
 
 public sealed partial class MainView : UserControl
 {
+    /// <summary>
+    /// 标识 IsSearchInputVisible 依赖属性
+    /// </summary>
+    public static readonly DependencyProperty IsSearchInputVisibleProperty =
+        DependencyProperty.Register(
+            nameof(IsSearchInputVisible),
+            typeof(bool),
+            typeof(MainView),
+            new PropertyMetadata(false)
+        );
+
+    /// <summary>
+    /// 获取或设置搜索框是否可见
+    /// </summary>
+    public bool IsSearchInputVisible
+    {
+        get => (bool)GetValue(IsSearchInputVisibleProperty);
+        set => SetValue(IsSearchInputVisibleProperty, value);
+    }
+
     public MainView()
     {
         InitializeComponent();
         this.DataContext = new MainViewModel();
+    }
+
+    private void SearchButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        IsSearchInputVisible = !IsSearchInputVisible;
     }
 }

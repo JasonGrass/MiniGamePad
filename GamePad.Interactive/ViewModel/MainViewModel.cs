@@ -16,7 +16,7 @@ public partial class MainViewModel : ObservableObject
     private readonly Timer _timer;
 
     [ObservableProperty]
-    private string _currentTime = "";
+    private string _currentTime = DateTime.Now.ToString("HH:mm");
 
     public MainViewModel()
     {
