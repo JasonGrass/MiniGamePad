@@ -90,11 +90,12 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="GridViewItem">
-                                <Grid
+                                <Border
                                     x:Name="RootGrid"
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}">
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="4">
                                     <ContentPresenter
                                         x:Name="ContentPresenter"
                                         Content="{TemplateBinding Content}"
@@ -105,18 +106,58 @@
                                             <VisualState x:Name="PointerOver">
                                                 <VisualState.Setters>
                                                     <Setter Target="RootGrid.Background" Value="LightBlue" />
+
+                                                    <Setter Target="RootGrid.RenderTransform">
+                                                        <Setter.Value>
+                                                            <TransformGroup>
+                                                                <ScaleTransform ScaleX="1.1" ScaleY="1.1" />
+                                                                <TranslateTransform X="-12" Y="-12" />
+                                                            </TransformGroup>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Setter Target="RootGrid.Shadow">
+                                                        <Setter.Value>
+                                                            <ThemeShadow />
+                                                        </Setter.Value>
+                                                    </Setter>
+
                                                 </VisualState.Setters>
                                             </VisualState>
                                             <VisualState x:Name="Pressed">
                                                 <VisualState.Setters>
-                                                    <Setter Target="RootGrid.Background" Value="DarkBlue" />
+                                                    <Setter Target="RootGrid.Background" Value="DodgerBlue" />
+                                                    <Setter Target="RootGrid.RenderTransform">
+                                                        <Setter.Value>
+                                                            <TransformGroup>
+                                                                <ScaleTransform ScaleX="1.1" ScaleY="1.1" />
+                                                                <TranslateTransform X="-12" Y="-12" />
+                                                            </TransformGroup>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Setter Target="RootGrid.Shadow">
+                                                        <Setter.Value>
+                                                            <ThemeShadow />
+                                                        </Setter.Value>
+                                                    </Setter>
                                                 </VisualState.Setters>
                                             </VisualState>
                                             <VisualState x:Name="Selected">
                                                 <VisualState.Setters>
                                                     <Setter Target="RootGrid.Background" Value="DodgerBlue" />
                                                     <Setter Target="RootGrid.BorderBrush" Value="Blue" />
-                                                    <Setter Target="ContentPresenter.Foreground" Value="White" />
+                                                    <Setter Target="RootGrid.RenderTransform">
+                                                        <Setter.Value>
+                                                            <TransformGroup>
+                                                                <ScaleTransform ScaleX="1.1" ScaleY="1.1" />
+                                                                <TranslateTransform X="-12" Y="-12" />
+                                                            </TransformGroup>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Setter Target="RootGrid.Shadow">
+                                                        <Setter.Value>
+                                                            <ThemeShadow />
+                                                        </Setter.Value>
+                                                    </Setter>
                                                 </VisualState.Setters>
                                             </VisualState>
                                             <VisualState x:Name="SelectedPointerOver">
@@ -124,18 +165,33 @@
                                                     <Setter Target="RootGrid.Background" Value="DeepSkyBlue" />
                                                     <Setter Target="RootGrid.BorderBrush" Value="Blue" />
                                                     <Setter Target="ContentPresenter.Foreground" Value="White" />
+                                                    <Setter Target="RootGrid.RenderTransform">
+                                                        <Setter.Value>
+                                                            <TransformGroup>
+                                                                <ScaleTransform ScaleX="1.1" ScaleY="1.1" />
+                                                                <TranslateTransform X="-12" Y="-12" />
+                                                            </TransformGroup>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Setter Target="RootGrid.Shadow">
+                                                        <Setter.Value>
+                                                            <ThemeShadow />
+                                                        </Setter.Value>
+                                                    </Setter>
                                                 </VisualState.Setters>
                                             </VisualState>
-                                            <VisualState x:Name="SelectedPressed">
+
+                                            <!--<VisualState x:Name="SelectedPressed">
                                                 <VisualState.Setters>
                                                     <Setter Target="RootGrid.Background" Value="RoyalBlue" />
                                                     <Setter Target="RootGrid.BorderBrush" Value="Blue" />
                                                     <Setter Target="ContentPresenter.Foreground" Value="White" />
                                                 </VisualState.Setters>
-                                            </VisualState>
+                                            </VisualState>-->
+
                                         </VisualStateGroup>
                                     </VisualStateManager.VisualStateGroups>
-                                </Grid>
+                                </Border>
                             </ControlTemplate>
                         </Setter.Value>
                     </Setter>

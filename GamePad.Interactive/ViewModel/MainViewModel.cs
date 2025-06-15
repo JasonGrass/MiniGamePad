@@ -42,6 +42,8 @@ public partial class MainViewModel : ObservableObject
         RecentGameCards = new ObservableCollection<GameCardViewObject>(
             GameCardViewObject.Convert(items)
         );
+
+        SelectedGameCard = RecentGameCards.FirstOrDefault();
     }
 
     private void TimerOnElapsed(object? sender, ElapsedEventArgs e)
