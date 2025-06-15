@@ -79,7 +79,70 @@
         <GridView
             Grid.Row="1"
             ItemsSource="{Binding Path=RecentGameCards}"
-            SelectionMode="Single" IsItemClickEnabled="True">
+            SelectionMode="Single" IsItemClickEnabled="True"
+            SelectedItem="{Binding Path=SelectedGameCard}">
+
+            <GridView.ItemContainerStyle>
+                <Style TargetType="GridViewItem">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="Padding" Value="8" />
+                    <Setter Property="Margin" Value="12" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="GridViewItem">
+                                <Grid
+                                    x:Name="RootGrid"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}">
+                                    <ContentPresenter
+                                        x:Name="ContentPresenter"
+                                        Content="{TemplateBinding Content}"
+                                        ContentTemplate="{TemplateBinding ContentTemplate}" />
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="RootGrid.Background" Value="LightBlue" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Pressed">
+                                                <VisualState.Setters>
+                                                    <Setter Target="RootGrid.Background" Value="DarkBlue" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Selected">
+                                                <VisualState.Setters>
+                                                    <Setter Target="RootGrid.Background" Value="DodgerBlue" />
+                                                    <Setter Target="RootGrid.BorderBrush" Value="Blue" />
+                                                    <Setter Target="ContentPresenter.Foreground" Value="White" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="SelectedPointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="RootGrid.Background" Value="DeepSkyBlue" />
+                                                    <Setter Target="RootGrid.BorderBrush" Value="Blue" />
+                                                    <Setter Target="ContentPresenter.Foreground" Value="White" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="SelectedPressed">
+                                                <VisualState.Setters>
+                                                    <Setter Target="RootGrid.Background" Value="RoyalBlue" />
+                                                    <Setter Target="RootGrid.BorderBrush" Value="Blue" />
+                                                    <Setter Target="ContentPresenter.Foreground" Value="White" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateManager.VisualStateGroups>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </GridView.ItemContainerStyle>
+
+
             <GridView.ItemTemplate>
                 <DataTemplate x:DataType="models:GameCardViewObject">
                     <Grid

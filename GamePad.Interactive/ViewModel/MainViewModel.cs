@@ -24,6 +24,9 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private ObservableCollection<GameCardViewObject> _recentGameCards = [];
 
+    [ObservableProperty]
+    private GameCardViewObject? _selectedGameCard;
+
     public MainViewModel()
     {
         _timer = new Timer(1000);
