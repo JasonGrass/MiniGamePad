@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
@@ -14,6 +14,8 @@
   </ItemGroup>
 
   <ItemGroup>
+     <None Remove="Styles\GridViewStyles.xaml" />
+     <None Remove="Styles\ViewStyles.xaml" />
      <None Remove="View\MainView.xaml" />
      <Page Update="View\MainView.xaml">
       <Generator>MSBuild:Compile</Generator>
@@ -23,6 +25,18 @@
   <ItemGroup>
       <ProjectReference Include="..\GamePad.Foundation\GamePad.Foundation.csproj" />
       <ProjectReference Include="..\GamePad.Interactive\GamePad.Interactive.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Page Update="Styles\ViewStyles.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Page Update="Styles\GridViewStyles.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
   </ItemGroup>
 
 </Project>
