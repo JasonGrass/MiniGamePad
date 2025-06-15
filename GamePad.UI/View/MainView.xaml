@@ -70,7 +70,7 @@
                 <TextBlock
                     Margin="0,0,8,0" VerticalAlignment="Center" FontSize="26"
                     TextAlignment="Center"
-                    Text="{Binding CurrentTime}">
+                    Text="{Binding Path=CurrentTime}">
                 </TextBlock>
             </StackPanel>
 
@@ -81,7 +81,7 @@
             Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <ItemsRepeater
                 Margin="10"
-                ItemsSource="{Binding RecentGameCards}">
+                ItemsSource="{Binding Path=RecentGameCards}">
                 <ItemsRepeater.Layout>
                     <UniformGridLayout
                         MinItemWidth="200" MinItemHeight="280" MinRowSpacing="8"
@@ -113,12 +113,12 @@
                             <StackPanel
                                 Grid.Row="1" Margin="4,2">
                                 <TextBlock
-                                    Text="{Binding Name}"
+                                    Text="{Binding Path=Name}"
                                     FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis" />
 
                                 <ItemsRepeater
                                     Margin="0,4,0,4"
-                                    ItemsSource="{Binding Labels}">
+                                    ItemsSource="{Binding Path=Labels}">
                                     <ItemsRepeater.Layout>
                                         <controls1:WrapLayout
                                             Orientation="Horizontal" HorizontalSpacing="4" />
@@ -139,7 +139,7 @@
 
                                 <TextBlock
                                     Margin="0,0,0,2"
-                                    Text="{Binding Description}"
+                                    Text="{Binding Path=Description}"
                                     FontSize="12" TextWrapping="Wrap" Opacity="0.8"
                                     MaxLines="2" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
