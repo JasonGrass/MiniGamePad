@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
+using GamePad.Controller;
 using GamePad.Interactive.ViewModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -23,7 +24,7 @@ namespace GamePad.UI.View;
 public sealed partial class MainView : UserControl
 {
     /// <summary>
-    /// ±êÊ¶ IsSearchInputVisible ÒÀÀµÊôĞÔ
+    /// æ ‡è¯† IsSearchInputVisible ä¾èµ–å±æ€§
     /// </summary>
     public static readonly DependencyProperty IsSearchInputVisibleProperty =
         DependencyProperty.Register(
@@ -34,7 +35,7 @@ public sealed partial class MainView : UserControl
         );
 
     /// <summary>
-    /// »ñÈ¡»òÉèÖÃËÑË÷¿òÊÇ·ñ¿É¼û
+    /// è·å–æˆ–è®¾ç½®æœç´¢æ¡†æ˜¯å¦å¯è§
     /// </summary>
     public bool IsSearchInputVisible
     {
@@ -46,6 +47,13 @@ public sealed partial class MainView : UserControl
     {
         InitializeComponent();
         this.DataContext = new MainViewModel();
+
+        Loaded += OnLoaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        new XPadKeyboardListener().Run();
     }
 
     private void SearchButton_OnClick(object sender, RoutedEventArgs e)

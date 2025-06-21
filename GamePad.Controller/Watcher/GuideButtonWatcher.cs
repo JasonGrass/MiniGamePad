@@ -9,8 +9,13 @@ using System.Timers;
 
 namespace GamePad.Controller.Watcher;
 
-public class Watch6GuideButton
+/// <summary>
+/// 监控 Xbox 控制器的 Guide 按钮（Xbox 按钮）按下事件。
+/// </summary>
+internal class GuideButtonWatcher
 {
+    private const ushort XINPUT_GAMEPAD_GUIDE = 0x0400;
+
     [DllImport("xinput1_3.dll", EntryPoint = "#100")] // 使用 XInputGetStateEx 的 ordinal
     private static extern int XInputGetStateEx(int dwUserIndex, ref XInputStateEx pState);
 
@@ -33,7 +38,6 @@ public class Watch6GuideButton
         public short sThumbRY;
     }
 
-    private const ushort XINPUT_GAMEPAD_GUIDE = 0x0400;
     private System.Timers.Timer? _timer;
 
     public void Watch()
@@ -53,18 +57,18 @@ public class Watch6GuideButton
             {
                 if ((state.Gamepad.wButtons & XINPUT_GAMEPAD_GUIDE) != 0)
                 {
-                    HandleGuideButtonPressed();
+                    HandleGuideButtonPressed(i);
                 }
             }
         }
     }
 
-    private void HandleGuideButtonPressed()
+    private void HandleGuideButtonPressed(int userIndex)
     {
         // 在此处处理 Guide 键按下事件
-        Debug.WriteLine("Guide 按钮被按下！");
-        GuideButtonPressed?.Invoke(this, EventArgs.Empty);
+        // Debug.WriteLine("Guide 按钮被按下！");
+        GuideButtonPressed?.Invoke(this, userIndex);
     }
 
-    public event EventHandler<EventArgs>? GuideButtonPressed;
+    public event EventHandler<int>? GuideButtonPressed;
 }

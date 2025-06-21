@@ -8,93 +8,61 @@ using SharpDX.XInput;
 
 namespace GamePad.Controller.Watcher;
 
-internal class XPadWatcher
+public class XPadWatcher
 {
-    public static EventHandler<SharpDX.XInput.Gamepad>? GamepadButtonPressed;
+    public EventHandler<XPadKeyPressContext>? GamepadButtonPressed;
+
+    private readonly List<XPadWatcherRunner> _runners;
+
+    private readonly GuideButtonWatcher _guideButtonWatcher = new GuideButtonWatcher();
+
+    public XPadWatcher()
+    {
+        _runners = new List<XPadWatcherRunner>();
+        for (var i = 0; i < 4; i++)
+        {
+            var userIndex = (UserIndex)i;
+            var runner = new XPadWatcherRunner(userIndex);
+            runner.GamepadButtonPressed += OnGamepadButtonPressed;
+            _runners.Add(runner);
+        }
+
+        _guideButtonWatcher.GuideButtonPressed += OnGuideButtonPressed;
+    }
 
     public void Watch()
     {
-        XPadWatcherRunner.GamepadButtonPressed += OnGamepadButtonPressed;
+        foreach (var runner in _runners)
+        {
+            _ = runner.Watch();
+        }
+        _guideButtonWatcher.Watch();
     }
 
     private void OnGamepadButtonPressed(object? sender, Gamepad e)
     {
-        GamepadButtonPressed?.Invoke(this, e);
-        Debug.WriteLine(e);
-    }
-}
-
-internal static class XPadWatcherRunner
-{
-    public static EventHandler<SharpDX.XInput.Gamepad>? GamepadButtonPressed;
-
-    /// <summary>
-    /// The main entry point for the application.
-    /// </summary>
-    public static async Task Watch(TimeSpan interval)
-    {
-        Debug.WriteLine("Start XGamepadApp");
-        // Initialize XInput
-        var controllers = new[]
+        if (sender is not XPadWatcherRunner runner)
         {
-            new SharpDX.XInput.Controller(UserIndex.One),
-            new SharpDX.XInput.Controller(UserIndex.Two),
-            new SharpDX.XInput.Controller(UserIndex.Three),
-            new SharpDX.XInput.Controller(UserIndex.Four),
+            return;
+        }
+        var context = new XPadKeyPressContext { UserIndex = runner.UserIndex, Gamepad = e };
+        GamepadButtonPressed?.Invoke(this, context);
+    }
+
+    private void OnGuideButtonPressed(object? sender, int e)
+    {
+        var runner = _runners.FirstOrDefault(r => r.UserIndex == (UserIndex)e);
+        if (runner == null)
+        {
+            return;
+        }
+
+        var context = new XPadKeyPressContext
+        {
+            UserIndex = runner.UserIndex,
+            IsGuideButtonPressed = true,
         };
 
-        // Get 1st controller available
-        SharpDX.XInput.Controller? controller = null;
-        foreach (var selectController in controllers)
-        {
-            if (selectController.IsConnected)
-            {
-                controller = selectController;
-                break;
-            }
-        }
-
-        if (controller == null)
-        {
-            Debug.WriteLine("No XInput controller installed");
-        }
-        else
-        {
-            Debug.WriteLine("Found a XInput controller available");
-            Debug.WriteLine(
-                "Press buttons on the controller to display events or escape key to exit... "
-            );
-
-            // Poll events from joystick
-            var previousState = controller.GetState();
-            while (controller.IsConnected)
-            {
-                //if (IsKeyPressed(ConsoleKey.Escape))
-                //{
-                //    break;
-                //}
-                var state = controller.GetState();
-                if (previousState.PacketNumber != state.PacketNumber)
-                {
-                    GamepadButtonPressed?.Invoke(null, state.Gamepad);
-                }
-
-                await Task.Delay(interval);
-                previousState = state;
-            }
-        }
-        Debug.WriteLine("End XGamepadApp");
-    }
-
-    /// <summary>
-    /// Determines whether the specified key is pressed.
-    /// </summary>
-    /// <param name="key">The key.</param>
-    /// <returns>
-    ///   <c>true</c> if the specified key is pressed; otherwise, <c>false</c>.
-    /// </returns>
-    public static bool IsKeyPressed(ConsoleKey key)
-    {
-        return Console.KeyAvailable && Console.ReadKey(true).Key == key;
+        GamepadButtonPressed?.Invoke(this, context);
     }
 }
