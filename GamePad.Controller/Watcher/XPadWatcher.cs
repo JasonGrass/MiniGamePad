@@ -45,7 +45,7 @@ public class XPadWatcher
         {
             return;
         }
-        var context = new XPadKeyPressContext { UserIndex = runner.UserIndex, Gamepad = e };
+        var context = new XPadKeyPressContext(runner.UserIndex, false, e);
         GamepadButtonPressed?.Invoke(this, context);
     }
 
@@ -57,11 +57,7 @@ public class XPadWatcher
             return;
         }
 
-        var context = new XPadKeyPressContext
-        {
-            UserIndex = runner.UserIndex,
-            IsGuideButtonPressed = true,
-        };
+        var context = new XPadKeyPressContext(runner.UserIndex, true, new Gamepad());
 
         GamepadButtonPressed?.Invoke(this, context);
     }

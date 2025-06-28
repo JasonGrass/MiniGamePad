@@ -1,14 +1,38 @@
+using GamePad.Controller.Helpers;
 using SharpDX.XInput;
 
 namespace GamePad.Controller.Watcher;
 
 public class XPadKeyPressContext
 {
-    public UserIndex UserIndex { get; set; }
+    public DateTime ActionTime { get; } = DateTime.Now;
 
-    public bool IsGuideButtonPressed { get; set; }
+    public UserIndex UserIndex { get; }
 
-    public SharpDX.XInput.Gamepad Gamepad { get; set; }
+    public bool IsGuideButtonPressed { get; }
+
+    public SharpDX.XInput.Gamepad Gamepad { get; }
+
+    public SimplePadButtonType SimplePadButtonType { get; }
+
+    public bool IsEmpty()
+    {
+        if (IsGuideButtonPressed is false && Gamepad.IsEmpty())
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    public XPadKeyPressContext(UserIndex userIndex, bool isGuideButtonPressed, Gamepad gamepad)
+    {
+        UserIndex = userIndex;
+        IsGuideButtonPressed = isGuideButtonPressed;
+        Gamepad = gamepad;
+
+        SimplePadButtonType = XPadButtonClassifier.ClassifyButton(this);
+    }
 }
 
 public static class GamepadExtension
