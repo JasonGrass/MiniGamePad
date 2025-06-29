@@ -8,6 +8,8 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="8" />
         <Setter Property="Margin" Value="12" />
+        <Setter Property="FocusVisualPrimaryThickness" Value="0" />
+        <Setter Property="FocusVisualSecondaryThickness" Value="0" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="GridViewItem">
@@ -24,6 +26,8 @@
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualState x:Name="Normal" />
+
+                                <!-- PointerOver -->
                                 <VisualState x:Name="PointerOver">
                                     <VisualState.Setters>
                                         <Setter Target="RootGrid.Background" Value="LightBlue" />
@@ -31,8 +35,8 @@
                                         <Setter Target="RootGrid.RenderTransform">
                                             <Setter.Value>
                                                 <TransformGroup>
-                                                    <ScaleTransform ScaleX="1.1" ScaleY="1.1" />
-                                                    <TranslateTransform X="-12" Y="-12" />
+                                                    <ScaleTransform ScaleX="1.05" ScaleY="1.05" />
+                                                    <TranslateTransform X="-8" Y="-8" />
                                                 </TransformGroup>
                                             </Setter.Value>
                                         </Setter>
@@ -44,6 +48,7 @@
 
                                     </VisualState.Setters>
                                 </VisualState>
+                                <!-- Pressed -->
                                 <VisualState x:Name="Pressed">
                                     <VisualState.Setters>
                                         <Setter Target="RootGrid.Background" Value="DodgerBlue" />
@@ -62,6 +67,7 @@
                                         </Setter>
                                     </VisualState.Setters>
                                 </VisualState>
+                                <!-- Selected -->
                                 <VisualState x:Name="Selected">
                                     <VisualState.Setters>
                                         <Setter Target="RootGrid.Background" Value="DodgerBlue" />
@@ -81,6 +87,7 @@
                                         </Setter>
                                     </VisualState.Setters>
                                 </VisualState>
+                                <!-- SelectedPointerOver -->
                                 <VisualState x:Name="SelectedPointerOver">
                                     <VisualState.Setters>
                                         <Setter Target="RootGrid.Background" Value="DeepSkyBlue" />
