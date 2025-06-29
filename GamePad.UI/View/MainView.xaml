@@ -29,18 +29,15 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition />
-            <RowDefinition Height="50" />
-
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- 顶部工具栏 -->
         <Grid
-            Grid.Row="0" XYFocusKeyboardNavigation="Enabled">
+            Grid.Row="0" Margin="8,0,4,4" XYFocusKeyboardNavigation="Enabled">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
-
-
             </Grid.ColumnDefinitions>
 
             <!-- 搜索框 -->
@@ -50,13 +47,6 @@
                     Visibility="{x:Bind IsSearchInputVisible, Mode=TwoWay, Converter={StaticResource Boolean2VisibleConverter}}"
                     TextAlignment="Left" PlaceholderText="请输入搜索内容..." FontSize="24">
                 </TextBox>
-
-                <TextBlock
-                    VerticalAlignment="Center"
-                    Text="{Binding Path=SelectedGameCard.Name, FallbackValue='没有选中任何游戏'}">
-
-                </TextBlock>
-
             </Grid>
 
             <StackPanel
@@ -64,7 +54,7 @@
                 <!-- 搜索按钮 -->
                 <Button
                     Width="48" Height="48" Margin="8,0"
-                    Click="SearchButton_OnClick" XYFocusKeyboardNavigation="Enabled">
+                    Visibility="Collapsed" Click="SearchButton_OnClick" XYFocusKeyboardNavigation="Enabled">
                     <AnimatedIcon>
                         <AnimatedIcon.Source>
                             <animatedVisuals:AnimatedFindVisualSource />
@@ -77,7 +67,7 @@
                 <!-- 设置按钮 -->
                 <Button
                     Width="48" Height="48" Margin="0,0,8,0"
-                    XYFocusKeyboardNavigation="Enabled">
+                    XYFocusKeyboardNavigation="Enabled" FocusVisualPrimaryBrush="DodgerBlue">
                     <AnimatedIcon>
                         <AnimatedIcon.Source>
                             <animatedVisuals:AnimatedSettingsVisualSource />
@@ -167,20 +157,41 @@
         </GridView>
 
         <Grid
-            Grid.Row="2" XYFocusKeyboardNavigation="Enabled">
+            Grid.Row="2" Margin="12,4,12,4" XYFocusKeyboardNavigation="Enabled">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition />
-                <ColumnDefinition />
-                <ColumnDefinition />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Button Grid.Column="0">
-                123
-            </Button>
+            <TextBlock
+                Grid.Column="0" VerticalAlignment="Center" FontSize="18"
+                FontWeight="Bold"
+                Text="{Binding Path=SelectedGameCard.Name, FallbackValue='没有选中任何游戏'}">
+            </TextBlock>
 
-            <Button Grid.Column="1">
-                456
-            </Button>
+            <StackPanel
+                Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
+
+                <Button
+                    Margin="0,0,4,0" FocusVisualPrimaryBrush="DodgerBlue">
+                    关机
+                </Button>
+
+                <TextBlock
+                    Margin="4,0" VerticalAlignment="Center" TextAlignment="Center"
+                    FontSize="16">
+                    A 选择/确认
+                </TextBlock>
+
+                <TextBlock
+                    Margin="4,0" VerticalAlignment="Center" TextAlignment="Center"
+                    FontSize="16">
+                    B 返回/取消
+                </TextBlock>
+
+            </StackPanel>
+
 
         </Grid>
 
