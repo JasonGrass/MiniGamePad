@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
 using GamePad.Controller;
 using GamePad.Controller.Watcher;
+using GamePad.Foundation;
 using GamePad.Interactive.ViewModel;
 using GamePad.UI.Utils;
 using Microsoft.UI.Xaml;
@@ -51,18 +52,20 @@ public sealed partial class MainView : UserControl
 
     public MainView()
     {
-        _keyboardListener = new XPadKeyboardListener();
+        _keyboardListener = AppContainer.GetService<XPadKeyboardListener>();
 
         InitializeComponent();
         this.DataContext = new MainViewModel();
 
-        Loaded += OnLoaded;
         _keyboardListener.XPadKeyPressed += OnXPadKeyPressed;
+        Loaded += OnLoaded;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         _keyboardListener.Run();
+        GameCardGridView.Focus(FocusState.Keyboard);
+        FocusManager.GotFocus += FocusManagerOnGotFocus;
     }
 
     private void OnXPadKeyPressed(object sender, XPadKeyPressContext e)
@@ -89,5 +92,24 @@ public sealed partial class MainView : UserControl
     private void SearchButton_OnClick(object sender, RoutedEventArgs e)
     {
         IsSearchInputVisible = !IsSearchInputVisible;
+    }
+
+    private void FocusManagerOnGotFocus(object sender, FocusManagerGotFocusEventArgs e)
+    {
+        var element = FocusManager.GetFocusedElement(this.XamlRoot);
+        if (element == null)
+        {
+            return;
+        }
+
+        if (element is not GridViewItem gridViewItem)
+        {
+            // 如果当前焦点元素是 GridViewItem，则将其选中
+            GameCardGridView.SelectedItem = null;
+        }
+        else
+        {
+            GameCardGridView.SelectedItem = gridViewItem.Content;
+        }
     }
 }

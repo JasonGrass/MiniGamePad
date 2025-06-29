@@ -23,18 +23,24 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid Margin="2">
+    <Grid
+        Margin="2" XYFocusKeyboardNavigation="Enabled">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition />
+            <RowDefinition Height="50" />
+
         </Grid.RowDefinitions>
 
         <!-- 顶部工具栏 -->
-        <Grid Grid.Row="0">
+        <Grid
+            Grid.Row="0" XYFocusKeyboardNavigation="Enabled">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+
+
             </Grid.ColumnDefinitions>
 
             <!-- 搜索框 -->
@@ -44,14 +50,21 @@
                     Visibility="{x:Bind IsSearchInputVisible, Mode=TwoWay, Converter={StaticResource Boolean2VisibleConverter}}"
                     TextAlignment="Left" PlaceholderText="请输入搜索内容..." FontSize="24">
                 </TextBox>
+
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Text="{Binding Path=SelectedGameCard.Name, FallbackValue='没有选中任何游戏'}">
+
+                </TextBlock>
+
             </Grid>
 
             <StackPanel
-                Grid.Column="1" Orientation="Horizontal">
+                Grid.Column="1" Orientation="Horizontal" XYFocusKeyboardNavigation="Enabled">
                 <!-- 搜索按钮 -->
                 <Button
                     Width="48" Height="48" Margin="8,0"
-                    Click="SearchButton_OnClick">
+                    Click="SearchButton_OnClick" XYFocusKeyboardNavigation="Enabled">
                     <AnimatedIcon>
                         <AnimatedIcon.Source>
                             <animatedVisuals:AnimatedFindVisualSource />
@@ -63,7 +76,8 @@
                 </Button>
                 <!-- 设置按钮 -->
                 <Button
-                    Width="48" Height="48" Margin="0,0,8,0">
+                    Width="48" Height="48" Margin="0,0,8,0"
+                    XYFocusKeyboardNavigation="Enabled">
                     <AnimatedIcon>
                         <AnimatedIcon.Source>
                             <animatedVisuals:AnimatedSettingsVisualSource />
@@ -84,10 +98,10 @@
         </Grid>
 
         <GridView
-            Grid.Row="1"
+            x:Name="GameCardGridView" Grid.Row="1"
             ItemsSource="{Binding Path=RecentGameCards}"
             SelectionMode="Single" IsItemClickEnabled="True"
-            SelectedItem="{Binding Path=SelectedGameCard}"
+            SelectedItem="{Binding Path=SelectedGameCard, Mode=TwoWay}"
             ItemContainerStyle="{StaticResource GameCardItemStyle}">
 
             <GridView.ItemTemplate>
@@ -152,7 +166,23 @@
 
         </GridView>
 
+        <Grid
+            Grid.Row="2" XYFocusKeyboardNavigation="Enabled">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
 
+            <Button Grid.Column="0">
+                123
+            </Button>
+
+            <Button Grid.Column="1">
+                456
+            </Button>
+
+        </Grid>
 
 
     </Grid>
