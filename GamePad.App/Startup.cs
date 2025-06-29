@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using GamePad.Controller;
 using GamePad.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
@@ -24,5 +25,7 @@ internal class Startup
             return DispatcherQueue;
         });
         ViewStartup.Initialize(services);
+
+        services.AddSingleton<XPadKeyboardListener>();
     }
 }

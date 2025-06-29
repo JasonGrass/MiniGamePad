@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
+using GamePad.Controller;
+using GamePad.Foundation;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -31,15 +33,29 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
 
-        // »ñÈ¡ AppWindow ¶ÔÏó
+        // è·å– AppWindow å¯¹è±¡
         var hWnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         WindowId windowId = Win32Interop.GetWindowIdFromWindow(hWnd);
         _appWindow = AppWindow.GetFromWindowId(windowId);
 
 #if !DEBUG
-        // ÉèÖÃÈ«ÆÁ
+        // è®¾ç½®å…¨å±
         SetFullScreen(true);
 #endif
+
+        this.Activated += OnActivated;
+    }
+
+    private void OnActivated(object sender, WindowActivatedEventArgs args)
+    {
+        if (args.WindowActivationState == WindowActivationState.Deactivated)
+        {
+            AppContainer.GetService<XPadKeyboardListener>().Detach();
+        }
+        else
+        {
+            AppContainer.GetService<XPadKeyboardListener>().Attach();
+        }
     }
 
     public void SetFullScreen(bool fullScreen)
@@ -48,15 +64,15 @@ public sealed partial class MainWindow : Window
         {
             if (fullScreen)
             {
-                // ±£´æµ±Ç°´°¿Ú´óĞ¡Î»ÖÃ£¨Èç¹ûĞèÒª»Ö¸´£©
-                // m_AppWindow.SaveCurrentSize(); // ²»ÊÇÕæÊµ API£¬½öÎªÊ¾Àı
+                // ä¿å­˜å½“å‰çª—å£å¤§å°ä½ç½®ï¼ˆå¦‚æœéœ€è¦æ¢å¤ï¼‰
+                // m_AppWindow.SaveCurrentSize(); // ä¸æ˜¯çœŸå® APIï¼Œä»…ä¸ºç¤ºä¾‹
 
-                // ½øÈëÈ«ÆÁÄ£Ê½
+                // è¿›å…¥å…¨å±æ¨¡å¼
                 _appWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
             }
             else
             {
-                // ÍË³öÈ«ÆÁÄ£Ê½£¬»Ö¸´Ä¬ÈÏÄ£Ê½
+                // é€€å‡ºå…¨å±æ¨¡å¼ï¼Œæ¢å¤é»˜è®¤æ¨¡å¼
                 _appWindow.SetPresenter(AppWindowPresenterKind.Default);
             }
         }

@@ -13,11 +13,13 @@ namespace GamePad.Controller;
 
 public class XPadKeyboardListener
 {
-    private static readonly TimeSpan KeyPressInterval = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan KeyPressInterval = TimeSpan.FromMilliseconds(300);
 
     private readonly XPadWatcher _xPadWatcher;
 
     private readonly ConcurrentQueue<XPadKeyPressContext> _keyPressQueue = new();
+
+    private bool _isWatching = false;
 
     /// <summary>
     /// 最后一次按键上下文。
@@ -42,12 +44,29 @@ public class XPadKeyboardListener
 
     public void Run()
     {
+        _isWatching = true;
         _xPadWatcher.Watch();
         ProcessKeyPressQueue();
     }
 
+    public void Detach()
+    {
+        _isWatching = false;
+        _latestKeyPressContext = null;
+    }
+
+    public void Attach()
+    {
+        _isWatching = true;
+    }
+
     private void OnGamepadButtonPressed(object? sender, XPadKeyPressContext e)
     {
+        if (_isWatching is false)
+        {
+            return;
+        }
+
         if (_latestKeyPressContext != null && _latestKeyPressContext.IsEmpty() && e.IsEmpty())
         {
             return;
