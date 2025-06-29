@@ -7,6 +7,7 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using GamePad.Controller;
 using GamePad.Controller.Watcher;
 using GamePad.Foundation;
+using GamePad.Interactive.Utils;
 using GamePad.Interactive.ViewModel;
 using GamePad.UI.Utils;
 using Microsoft.UI.Xaml;
@@ -20,6 +21,7 @@ using Microsoft.UI.Xaml.Navigation;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
 using Windows.System;
+using Windows.UI.Core;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -70,6 +72,11 @@ public sealed partial class MainView : UserControl
 
     private void OnXPadKeyPressed(object sender, XPadKeyPressContext e)
     {
+        if (e.SimplePadButtonType != SimplePadButtonType.None)
+        {
+            TryFocus();
+        }
+
         // 如果是手柄的方向键按下，则模拟触发键盘的方向键按下事件
         if (e.SimplePadButtonType == SimplePadButtonType.Left)
         {
@@ -111,5 +118,24 @@ public sealed partial class MainView : UserControl
         {
             GameCardGridView.SelectedItem = gridViewItem.Content;
         }
+    }
+
+    private void TryFocus()
+    {
+        AppContainer
+            .GetService<IDispatcherHelper>()
+            .Invoke(() =>
+            {
+                if (!this.IsLoaded)
+                {
+                    return;
+                }
+
+                var element = FocusManager.GetFocusedElement(this.XamlRoot);
+                if (element is null or ScrollViewer)
+                {
+                    GameCardGridView.Focus(FocusState.Keyboard);
+                }
+            });
     }
 }
