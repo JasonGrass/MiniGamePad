@@ -23,7 +23,7 @@ public class GamePadConfigLoader
         // var folder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var folder = AppDomain.CurrentDomain.BaseDirectory;
 
-        folder = Path.Combine(folder, "Jgrass", "GamePad");
+        folder = Path.Combine(folder, "Config");
         Directory.CreateDirectory(folder);
 
         var file = Path.Combine(folder, "gamepad.toml");
