@@ -58,10 +58,10 @@ public sealed partial class MainWindow : Window
 
     private void OnXPadKeyPressed(object? sender, XPadKeyPressContext e)
     {
-        if (e.IsGuideButtonPressed)
+        if (e.SimplePadButtonType == SimplePadButtonType.Home)
         {
             // 双击 Home 键
-            if (DateTime.Now - _lastPressHomeButtonTime < TimeSpan.FromSeconds(400))
+            if (DateTime.Now - _lastPressHomeButtonTime < TimeSpan.FromMilliseconds(500))
             {
                 HandleHomeDoubleClick();
             }
