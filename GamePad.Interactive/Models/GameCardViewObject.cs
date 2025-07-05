@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using GamePad.Business.Models;
 
 namespace GamePad.Interactive.Models;
@@ -22,9 +22,16 @@ public partial class GameCardViewObject : ObservableObject
     [ObservableProperty]
     private bool _isSelected;
 
+    public GameDescriptor Descriptor { get; }
+
+    private GameCardViewObject(GameDescriptor descriptor)
+    {
+        Descriptor = descriptor;
+    }
+
     public static GameCardViewObject Convert(GameDescriptor descriptor)
     {
-        return new GameCardViewObject
+        return new GameCardViewObject(descriptor)
         {
             Id = descriptor.Id,
             Name = descriptor.Name,

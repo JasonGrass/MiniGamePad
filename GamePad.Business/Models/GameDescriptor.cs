@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -20,5 +20,10 @@ public class GameDescriptor
 
     public DateTime? RecentlyPlayTime { get; set; }
 
+    /// <summary>
+    /// 游戏文件路径
+    /// </summary>
     public string FilePath { get; set; } = "";
+
+    public GameSimulatorType Simulator { get; set; }
 }

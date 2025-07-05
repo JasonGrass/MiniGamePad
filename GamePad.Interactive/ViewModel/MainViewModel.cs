@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Timers;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GamePad.Business;
+using GamePad.Business.Config;
 using GamePad.Foundation;
 using GamePad.Interactive.Models;
 using GamePad.Interactive.Utils;
@@ -38,12 +39,22 @@ public partial class MainViewModel : ObservableObject
 
     private async Task Load()
     {
-        var items = await new GamePadLoader().Load();
+        var items = AppContainer.GetService<GamePadConfigProvider>().GetGames();
         RecentGameCards = new ObservableCollection<GameCardViewObject>(
             GameCardViewObject.Convert(items)
         );
 
         SelectedGameCard = RecentGameCards.FirstOrDefault();
+    }
+
+    public void StartGame()
+    {
+        if (SelectedGameCard == null)
+        {
+            return;
+        }
+
+        AppContainer.GetService<GameRunner>().StartGame(SelectedGameCard.Descriptor);
     }
 
     private void TimerOnElapsed(object? sender, ElapsedEventArgs e)

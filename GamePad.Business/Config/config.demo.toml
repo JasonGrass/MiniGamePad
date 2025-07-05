@@ -1,0 +1,25 @@
+[[Simulators]]
+SimulatorType = "Mesen"
+FilePath = "path/to/mesen.exe"
+
+[[Simulators]]
+SimulatorType = "xxx"
+FilePath = "path/to/xxx.exe"
+
+[[Games]]
+Id = "1"
+Name = "刺客信条：英灵殿"
+Description = "在维京时代探索开放世界的动作冒险游戏"
+MainImagePath = "path/to/assassinscreed.jpg"
+Labels = [ "动作", "冒险", "开放世界", ]
+FilePath = "path/to/assassinscreed.exe"
+Simulator = "Mesen"
+
+[[Games]]
+Id = "2"
+Name = "赛博朋克2077"
+Description = "未来主义的开放世界RPG游戏"
+MainImagePath = "path/to/cyberpunk.jpg"
+Labels = [ ]
+FilePath = "path/to/cyberpunk.exe"
+Simulator = "Mesen"

@@ -1,9 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using GamePad.Business.Config;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -27,12 +29,21 @@ public class WinUiHostedService<TApplication> : IHostedService, IDisposable
 
     public void Dispose() { }
 
-    public Task StartAsync(CancellationToken cancellationToken)
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
+        var configProvider = _serviceProvider.GetService<GamePadConfigProvider>();
+        if (configProvider == null)
+        {
+            throw new InvalidOperationException("No GamePadConfigProvider");
+        }
+        else
+        {
+            await configProvider.Load();
+        }
+
         var thread = new Thread(Main) { Name = "UI" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken)

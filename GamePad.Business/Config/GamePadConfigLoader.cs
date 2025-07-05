@@ -1,17 +1,76 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using GamePad.Business.Models;
+using Tomlet;
 
-namespace GamePad.Business;
+namespace GamePad.Business.Config;
 
-public class GamePadLoader
+public class GamePadConfigLoader
 {
-    public Task<IList<GameDescriptor>> Load()
+    public async Task<GamePadConfig> Load()
     {
-        var list = new List<GameDescriptor>
+        var file = GetConfigFile();
+        var config = TomletMain.To<GamePadConfig>(await File.ReadAllTextAsync(file));
+
+        return config;
+    }
+
+    private string GetConfigFile()
+    {
+        // var folder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var folder = AppDomain.CurrentDomain.BaseDirectory;
+
+        folder = Path.Combine(folder, "Jgrass", "GamePad");
+        Directory.CreateDirectory(folder);
+
+        var file = Path.Combine(folder, "gamepad.toml");
+
+        if (!File.Exists(file))
+        {
+            BuildDemoConfig(file);
+        }
+
+        return file;
+    }
+
+    private void BuildDemoConfig(string file)
+    {
+        string tomlString = TomletMain.TomlStringFrom(
+            new GamePadConfig()
+            {
+                Games = new List<GameDescriptor>()
+                {
+                    new GameDescriptor()
+                    {
+                        Id = "demo",
+                        Name = "Demo Game",
+                        Description = "This is a demo game for testing purposes.",
+                        MainImagePath = "path/to/demo.jpg(相对路径相对于FilePath)",
+                        Labels = new List<string> { "Demo", "Test" },
+                        FilePath = "path/to/demo.exe",
+                    },
+                },
+                Simulators = new List<GameSimulator>()
+                {
+                    new GameSimulator()
+                    {
+                        SimulatorName = "demo-simulator",
+                        FilePath = "path/to/simulator.exe",
+                        SimulatorType = GameSimulatorType.None,
+                    },
+                },
+            }
+        );
+
+        File.WriteAllText(file, tomlString);
+    }
+
+    private IList<GameDescriptor> GetTestGames()
+    {
+        var demoGames = new List<GameDescriptor>
         {
             new GameDescriptor
             {
@@ -22,6 +81,7 @@ public class GamePadLoader
                 Labels = new List<string> { "动作", "冒险", "开放世界" },
                 RecentlyPlayTime = DateTime.Now.AddDays(-1),
                 FilePath = "path/to/assassinscreed.exe",
+                Simulator = GameSimulatorType.Mesen,
             },
             new GameDescriptor
             {
@@ -214,8 +274,6 @@ public class GamePadLoader
                 FilePath = "path/to/stardewvalley.exe",
             },
         };
-
-        // 模拟加载数据
-        return Task.FromResult<IList<GameDescriptor>>(list);
+        return demoGames;
     }
 }

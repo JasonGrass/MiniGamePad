@@ -32,6 +32,8 @@ public sealed partial class MainView : UserControl
 {
     private readonly XPadKeyboardListener _keyboardListener;
 
+    private MainViewModel ViewModel { get; }
+
     /// <summary>
     /// 标识 IsSearchInputVisible 依赖属性
     /// </summary>
@@ -54,10 +56,11 @@ public sealed partial class MainView : UserControl
 
     public MainView()
     {
+        ViewModel = new MainViewModel();
         _keyboardListener = AppContainer.GetService<XPadKeyboardListener>();
 
         InitializeComponent();
-        this.DataContext = new MainViewModel();
+        this.DataContext = ViewModel;
 
         _keyboardListener.XPadKeyPressed += OnXPadKeyPressed;
         Loaded += OnLoaded;
@@ -67,7 +70,16 @@ public sealed partial class MainView : UserControl
     {
         _keyboardListener.Run();
         GameCardGridView.Focus(FocusState.Keyboard);
+
         FocusManager.GotFocus += FocusManagerOnGotFocus;
+    }
+
+    public void OnWindowKeyDown(KeyRoutedEventArgs args)
+    {
+        if (args.Key is VirtualKey.Up or VirtualKey.Down or VirtualKey.Left or VirtualKey.Right)
+        {
+            TryFocus();
+        }
     }
 
     private void OnXPadKeyPressed(object sender, XPadKeyPressContext e)
@@ -93,6 +105,25 @@ public sealed partial class MainView : UserControl
         else if (e.SimplePadButtonType == SimplePadButtonType.Down)
         {
             KeyboardSimulator.SimulateKeyPress(VirtualKey.Down);
+        }
+
+        AppContainer
+            .GetService<IDispatcherHelper>()
+            .Invoke(() =>
+            {
+                if (e.SimplePadButtonType == SimplePadButtonType.A)
+                {
+                    OnAButtonPress();
+                }
+            });
+    }
+
+    private void OnAButtonPress()
+    {
+        var element = FocusManager.GetFocusedElement(this.XamlRoot);
+        if (element is GridViewItem)
+        {
+            this.ViewModel.StartGame();
         }
     }
 

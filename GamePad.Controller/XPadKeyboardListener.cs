@@ -62,12 +62,20 @@ public class XPadKeyboardListener
 
     private void OnGamepadButtonPressed(object? sender, XPadKeyPressContext e)
     {
-        if (_isWatching is false)
+        if (_latestKeyPressContext != null && _latestKeyPressContext.IsEmpty() && e.IsEmpty())
         {
             return;
         }
 
-        if (_latestKeyPressContext != null && _latestKeyPressContext.IsEmpty() && e.IsEmpty())
+        // HOME 键按下，不进行屏蔽
+        if (e.IsGuideButtonPressed)
+        {
+            _latestKeyPressContext = e;
+            _keyPressQueue.Enqueue(e);
+            return;
+        }
+
+        if (_isWatching is false)
         {
             return;
         }
@@ -100,10 +108,15 @@ public class XPadKeyboardListener
                         && DateTime.Now - _latestRaisePressContext.ActionTime < KeyPressInterval
                     )
                     {
+                        // 如果上次按键和这次按键是同一个按键，并且时间间隔小于设定的时间间隔，则忽略这次按键
                         continue;
                     }
 
-                    _latestRaisePressContext = keyPressContext;
+                    if (!keyPressContext.IsEmpty())
+                    {
+                        _latestRaisePressContext = keyPressContext;
+                    }
+
                     RaiseKeyPressEvent(keyPressContext);
                 }
             }

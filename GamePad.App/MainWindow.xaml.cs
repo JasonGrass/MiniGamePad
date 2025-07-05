@@ -3,8 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
+using GamePad.Business;
 using GamePad.Controller;
+using GamePad.Controller.Watcher;
 using GamePad.Foundation;
+using GamePad.Interactive.Utils;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -28,6 +31,7 @@ namespace GamePad.App;
 public sealed partial class MainWindow : Window
 {
     private readonly AppWindow? _appWindow;
+    private DateTime _lastPressHomeButtonTime = DateTime.MinValue;
 
     public MainWindow()
     {
@@ -44,6 +48,46 @@ public sealed partial class MainWindow : Window
 #endif
 
         this.Activated += OnActivated;
+
+        // 监听键盘按下
+        this.Content.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(KeyEventHandler), true);
+
+        // 监听手柄按键事件
+        AppContainer.GetService<XPadKeyboardListener>().XPadKeyPressed += OnXPadKeyPressed;
+    }
+
+    private void OnXPadKeyPressed(object? sender, XPadKeyPressContext e)
+    {
+        if (e.IsGuideButtonPressed)
+        {
+            // 双击 Home 键
+            if (DateTime.Now - _lastPressHomeButtonTime < TimeSpan.FromSeconds(400))
+            {
+                HandleHomeDoubleClick();
+            }
+
+            _lastPressHomeButtonTime = DateTime.Now;
+        }
+    }
+
+    private void HandleHomeDoubleClick()
+    {
+        AppContainer.GetService<GameRunner>().KillAllGame();
+
+        AppContainer
+            .GetService<IDispatcherHelper>()
+            .Invoke(() =>
+            {
+                this.Activate();
+                _appWindow?.MoveInZOrderAtTop();
+                _appWindow?.Show(true);
+                this.Activate();
+            });
+    }
+
+    private void KeyEventHandler(object sender, KeyRoutedEventArgs e)
+    {
+        MainView.OnWindowKeyDown(e);
     }
 
     private void OnActivated(object sender, WindowActivatedEventArgs args)
