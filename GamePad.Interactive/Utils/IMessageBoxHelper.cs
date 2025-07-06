@@ -8,11 +8,18 @@ namespace GamePad.Interactive.Utils;
 
 public interface IMessageBoxHelper
 {
-    Task<MessageBoxResult> ShowMessageBox(
-        string message,
-        string title,
-        MessageBoxType messageBoxType
-    );
+    Task<MessageBoxResult> ShowMessageBox(string message, string title, MessageBoxOption option);
+}
+
+public record MessageBoxOption
+{
+    public MessageBoxType MessageBoxType { get; set; } = MessageBoxType.Ok;
+
+    public string? PrimaryButtonText { get; set; }
+
+    public string? SecondaryButtonText { get; set; }
+
+    public string? CloseButtonText { get; set; }
 }
 
 public enum MessageBoxType

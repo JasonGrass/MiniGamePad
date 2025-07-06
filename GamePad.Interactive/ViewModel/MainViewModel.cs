@@ -63,9 +63,15 @@ public partial class MainViewModel : ObservableObject
         var result = await AppContainer
             .GetService<IMessageBoxHelper>()
             .ShowMessageBox(
-                "是否继续上一次的进度。是：继续，否：重新开始",
-                "继续进度？",
-                MessageBoxType.YesNoCancel
+                "是否继续上一次的进度？",
+                "提示",
+                new MessageBoxOption()
+                {
+                    MessageBoxType = MessageBoxType.YesNoCancel,
+                    PrimaryButtonText = "继续上次的进度",
+                    SecondaryButtonText = "重新开始游戏",
+                    CloseButtonText = "取消",
+                }
             );
         if (result == MessageBoxResult.Cancel)
         {

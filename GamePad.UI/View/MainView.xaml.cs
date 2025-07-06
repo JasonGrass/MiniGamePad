@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using GamePad.Controller;
 using GamePad.Controller.Watcher;
 using GamePad.Foundation;
+using GamePad.Interactive.Models;
 using GamePad.Interactive.Utils;
 using GamePad.Interactive.ViewModel;
 using GamePad.UI.Utils;
@@ -83,6 +84,7 @@ public sealed partial class MainView : UserControl, IMessageBoxHelper
         {
             TryFocus();
         }
+        UpdateSelectedText();
     }
 
     private void OnXPadKeyPressed(object sender, XPadKeyPressContext e)
@@ -119,6 +121,8 @@ public sealed partial class MainView : UserControl, IMessageBoxHelper
                     OnAButtonPress();
                 }
             });
+
+        UpdateSelectedText();
     }
 
     private void OnAButtonPress()
@@ -135,12 +139,12 @@ public sealed partial class MainView : UserControl, IMessageBoxHelper
         }
     }
 
-    private void SearchButton_OnClick(object sender, RoutedEventArgs e)
+    private void SearchButton_OnClick(object? sender, RoutedEventArgs e)
     {
         IsSearchInputVisible = !IsSearchInputVisible;
     }
 
-    private void FocusManagerOnGotFocus(object sender, FocusManagerGotFocusEventArgs e)
+    private void FocusManagerOnGotFocus(object? sender, FocusManagerGotFocusEventArgs e)
     {
         var element = FocusManager.GetFocusedElement(this.XamlRoot);
         if (element == null)
@@ -157,6 +161,8 @@ public sealed partial class MainView : UserControl, IMessageBoxHelper
         {
             GameCardGridView.SelectedItem = gridViewItem.Content;
         }
+
+        UpdateSelectedText();
     }
 
     private void TryFocus()
@@ -222,7 +228,7 @@ public sealed partial class MainView : UserControl, IMessageBoxHelper
     {
         var dialog = new ContentDialog
         {
-            Title = "退出关机",
+            Title = "确认关机",
             Content = "确定要关闭电脑吗？",
             PrimaryButtonText = "是",
             CloseButtonText = "否",
@@ -256,9 +262,11 @@ public sealed partial class MainView : UserControl, IMessageBoxHelper
     public async Task<MessageBoxResult> ShowMessageBox(
         string message,
         string title,
-        MessageBoxType messageBoxType
+        MessageBoxOption option
     )
     {
+        var messageBoxType = option.MessageBoxType;
+
         var dialog = new ContentDialog
         {
             Title = title,
@@ -268,20 +276,21 @@ public sealed partial class MainView : UserControl, IMessageBoxHelper
         switch (messageBoxType)
         {
             case MessageBoxType.Ok:
-                dialog.CloseButtonText = "确定";
+            case MessageBoxType.None:
+                dialog.CloseButtonText = option.CloseButtonText ?? "确定";
                 break;
             case MessageBoxType.OkCancel:
-                dialog.PrimaryButtonText = "确定";
-                dialog.CloseButtonText = "取消";
+                dialog.PrimaryButtonText = option.PrimaryButtonText ?? "确定";
+                dialog.CloseButtonText = option.CloseButtonText ?? "取消";
                 break;
             case MessageBoxType.YesNo:
-                dialog.PrimaryButtonText = "是";
-                dialog.CloseButtonText = "否";
+                dialog.PrimaryButtonText = option.PrimaryButtonText ?? "是";
+                dialog.CloseButtonText = option.CloseButtonText ?? "否";
                 break;
             case MessageBoxType.YesNoCancel:
-                dialog.PrimaryButtonText = "是";
-                dialog.SecondaryButtonText = "否";
-                dialog.CloseButtonText = "取消";
+                dialog.PrimaryButtonText = option.PrimaryButtonText ?? "是";
+                dialog.SecondaryButtonText = option.SecondaryButtonText ?? "否";
+                dialog.CloseButtonText = option.CloseButtonText ?? "取消";
                 break;
             default:
                 dialog.CloseButtonText = "操作无效";
@@ -297,5 +306,40 @@ public sealed partial class MainView : UserControl, IMessageBoxHelper
             ContentDialogResult.None => MessageBoxResult.Cancel,
             _ => MessageBoxResult.None,
         };
+    }
+
+    private void UpdateSelectedText()
+    {
+        AppContainer
+            .GetService<IDispatcherHelper>()
+            .Invoke(() =>
+            {
+                if (!this.IsLoaded)
+                {
+                    return;
+                }
+
+                var element = FocusManager.GetFocusedElement(this.XamlRoot);
+
+                if (element is GridViewItem gridViewItem)
+                {
+                    if (gridViewItem.Content is GameCardViewObject gameCard)
+                    {
+                        CurrentSelectedTipTxt.Text = "选中游戏：" + gameCard.Descriptor.Name;
+                    }
+                    else
+                    {
+                        CurrentSelectedTipTxt.Text = "未选中游戏";
+                    }
+                }
+                else if (element is Button button)
+                {
+                    CurrentSelectedTipTxt.Text = button.Content as string ?? "";
+                }
+                else
+                {
+                    CurrentSelectedTipTxt.Text = "";
+                }
+            });
     }
 }
