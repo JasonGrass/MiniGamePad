@@ -52,6 +52,33 @@ public sealed partial class MainWindow : Window
 
         // 监听手柄按键事件
         AppContainer.GetService<XPadKeyboardListener>().XPadKeyPressed += OnXPadKeyPressed;
+
+        KeepWindowFocusFor(5); // 保持窗口激活状态5秒
+    }
+
+    private void KeepWindowFocusFor(int seconds)
+    {
+        // 创建一个定时器，每100毫秒激活一次窗口
+        DispatcherTimer focusTimer = new DispatcherTimer();
+        focusTimer.Interval = TimeSpan.FromMilliseconds(100);
+
+        DateTime endTime = DateTime.Now.AddSeconds(seconds);
+
+        focusTimer.Tick += (s, e) =>
+        {
+            // 每次触发都激活窗口并置顶
+            this.Activate();
+            _appWindow?.MoveInZOrderAtTop();
+
+            // 检查是否已经达到指定的持续时间
+            if (DateTime.Now >= endTime)
+            {
+                (s as DispatcherTimer)?.Stop();
+            }
+        };
+
+        // 启动定时器
+        focusTimer.Start();
     }
 
     private void OnXPadKeyPressed(object? sender, XPadKeyPressContext e)
