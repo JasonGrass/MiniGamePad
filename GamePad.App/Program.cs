@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using GamePad.Foundation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Serilog;
 
 namespace GamePad.App;
 
@@ -25,6 +26,10 @@ internal static class Program
     [STAThread]
     static void Main(string[] args)
     {
+        LogBuilder.Build();
+
+        Log.Information("========App Start========");
+
         var host = Host.CreateDefaultBuilder()
             .ConfigureServices(services =>
             {

@@ -4,6 +4,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using GamePad.Business.Models;
+using GamePad.Foundation;
+using Serilog;
 using Tomlet;
 
 namespace GamePad.Business.Config;
@@ -15,16 +17,22 @@ public class GamePadConfigLoader
         var file = GetConfigFile();
         var config = TomletMain.To<GamePadConfig>(await File.ReadAllTextAsync(file));
 
+        Log.Information("[Config] loaded gamepad config");
+        Log.Information(
+            "[Config] games: {games}",
+            string.Join(";", config.Games.Select(g => g.Name))
+        );
+        Log.Information(
+            "[Config] simulators: {simulators}",
+            string.Join(";", config.Simulators.Select(s => s.SimulatorName))
+        );
+
         return config;
     }
 
     private string GetConfigFile()
     {
-        // var folder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var folder = AppDomain.CurrentDomain.BaseDirectory;
-
-        folder = Path.Combine(folder, "Config");
-        Directory.CreateDirectory(folder);
+        var folder = AppBasePath.GetAppDataFolder();
 
         var file = Path.Combine(folder, "gamepad.toml");
 
@@ -38,6 +46,8 @@ public class GamePadConfigLoader
 
     private void BuildDemoConfig(string file)
     {
+        Log.Information("[Config] build demo config");
+
         string tomlString = TomletMain.TomlStringFrom(
             new GamePadConfig()
             {
