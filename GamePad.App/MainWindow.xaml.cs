@@ -42,10 +42,8 @@ public sealed partial class MainWindow : Window
         WindowId windowId = Win32Interop.GetWindowIdFromWindow(hWnd);
         _appWindow = AppWindow.GetFromWindowId(windowId);
 
-#if !DEBUG
         // 设置全屏
         SetFullScreen(true);
-#endif
 
         this.Activated += OnActivated;
 

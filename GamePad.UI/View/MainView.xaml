@@ -24,7 +24,7 @@
     </UserControl.Resources>
 
     <Grid
-        Margin="2" XYFocusKeyboardNavigation="Enabled">
+        Margin="2,4,2,2" XYFocusKeyboardNavigation="Enabled">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -174,8 +174,13 @@
                 Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
 
                 <Button
-                    Margin="0,0,4,0" FocusVisualPrimaryBrush="DodgerBlue">
+                    Margin="0,0,4,0" FocusVisualPrimaryBrush="DarkRed" Click="ShutdownSystemButton_OnClick">
                     关机
+                </Button>
+
+                <Button
+                    Margin="4,0,4,0" FocusVisualPrimaryBrush="DodgerBlue" Click="CloseButton_OnClick">
+                    关闭程序
                 </Button>
 
                 <TextBlock

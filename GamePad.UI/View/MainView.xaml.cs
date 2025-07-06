@@ -125,6 +125,11 @@ public sealed partial class MainView : UserControl
         {
             this.ViewModel.StartGame();
         }
+
+        if (element is Button button)
+        {
+            ActiveButton(button);
+        }
     }
 
     private void SearchButton_OnClick(object sender, RoutedEventArgs e)
@@ -168,5 +173,80 @@ public sealed partial class MainView : UserControl
                     GameCardGridView.Focus(FocusState.Keyboard);
                 }
             });
+    }
+
+    private void ActiveButton(Button button)
+    {
+        // 如果当前焦点元素是 Button，则触发其 Click 事件
+        button.Command?.Execute(button.CommandParameter);
+
+        // 如果Button没有使用Command，则直接触发Click事件
+        if (button.Command == null)
+        {
+            // 如果没有 Command，使用 UI 自动化
+            var peer =
+                Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(
+                    button
+                );
+            if (peer is Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer buttonPeer)
+            {
+                buttonPeer.Invoke();
+            }
+        }
+    }
+
+    private async void CloseButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "退出确认",
+            Content = "确定要退出应用程序吗？",
+            PrimaryButtonText = "是",
+            CloseButtonText = "否",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = this.XamlRoot,
+        };
+
+        var result = await dialog.ShowAsync();
+
+        if (result == ContentDialogResult.Primary)
+        {
+            Application.Current.Exit();
+        }
+    }
+
+    private async void ShutdownSystemButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "退出关机",
+            Content = "确定要关闭电脑吗？",
+            PrimaryButtonText = "是",
+            CloseButtonText = "否",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = this.XamlRoot,
+        };
+
+        var result = await dialog.ShowAsync();
+
+        if (result == ContentDialogResult.Primary)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start("shutdown", "/s /t 0");
+            }
+            catch (Exception ex)
+            {
+                var errorDialog = new ContentDialog
+                {
+                    Title = "关机失败",
+                    Content = $"无法执行关机操作: {ex.Message}",
+                    CloseButtonText = "确定",
+                    XamlRoot = this.XamlRoot,
+                };
+
+                await errorDialog.ShowAsync();
+            }
+        }
     }
 }
