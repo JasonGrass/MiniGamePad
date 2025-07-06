@@ -26,4 +26,9 @@ public class GameDescriptor
     public string FilePath { get; set; } = "";
 
     public GameSimulatorType Simulator { get; set; }
+
+    /// <summary>
+    /// 游戏进度环境文件
+    /// </summary>
+    public string StateCacheFilePath { get; set; } = "";
 }

@@ -6,13 +6,16 @@ using System.Threading.Tasks;
 using GamePad.Business.Config;
 using GamePad.Business.Models;
 using GamePad.Foundation;
+using Serilog;
 
 namespace GamePad.Business;
 
 public class GameRunner
 {
-    public void StartGame(GameDescriptor descriptor)
+    public void StartGame(GameDescriptor descriptor, bool loadLastSession)
     {
+        Log.Information("正在启动游戏。 {game}", descriptor.FilePath);
+
         var simulator = AppContainer
             .GetService<GamePadConfigProvider>()
             .GetSimulators()
@@ -25,7 +28,13 @@ public class GameRunner
 
         try
         {
-            var gameParams = simulator.BuildParams(descriptor.FilePath);
+            if (!loadLastSession && File.Exists(descriptor.StateCacheFilePath))
+            {
+                File.Delete(descriptor.StateCacheFilePath);
+                Log.Information("删除游戏缓存。{file}", descriptor.StateCacheFilePath);
+            }
+
+            var gameParams = simulator.BuildParams(descriptor.FilePath, loadLastSession);
             var startInfo = new System.Diagnostics.ProcessStartInfo
             {
                 FileName = simulator.FilePath,
@@ -41,7 +50,7 @@ public class GameRunner
         catch (Exception ex)
         {
             Console.WriteLine($"Failed to start game: {ex.Message}");
-            // Handle exceptions such as file not found, access denied, etc.
+            Log.Error(ex, "启动游戏失败. {game}", descriptor.FilePath);
         }
     }
 
@@ -51,28 +60,7 @@ public class GameRunner
 
         foreach (var simulator in simulators)
         {
-            var fileInfo = new FileInfo(simulator.FilePath);
-
-            if (!fileInfo.Exists)
-            {
-                continue;
-            }
-
-            var name = Path.GetFileNameWithoutExtension(simulator.FilePath);
-
-            try
-            {
-                var processes = System.Diagnostics.Process.GetProcessesByName(name);
-                foreach (var process in processes)
-                {
-                    process.Kill();
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to kill game process: {ex.Message}");
-                // Handle exceptions such as access denied, process not found, etc.
-            }
+            simulator.Exit();
         }
     }
 }

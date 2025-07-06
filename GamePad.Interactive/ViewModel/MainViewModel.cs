@@ -19,6 +19,8 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly Timer _timer;
 
+    private readonly List<string> _notShowGameIds = ["demo", "mesen_exit"];
+
     [ObservableProperty]
     private string _currentTime = DateTime.Now.ToString("HH:mm");
 
@@ -39,7 +41,11 @@ public partial class MainViewModel : ObservableObject
 
     private async Task Load()
     {
-        var items = AppContainer.GetService<GamePadConfigProvider>().GetGames();
+        var items = AppContainer
+            .GetService<GamePadConfigProvider>()
+            .GetGames()
+            .Where(g => !_notShowGameIds.Contains(g.Id))
+            .ToList();
         RecentGameCards = new ObservableCollection<GameCardViewObject>(
             GameCardViewObject.Convert(items)
         );
@@ -47,14 +53,28 @@ public partial class MainViewModel : ObservableObject
         SelectedGameCard = RecentGameCards.FirstOrDefault();
     }
 
-    public void StartGame()
+    public async void StartGame()
     {
         if (SelectedGameCard == null)
         {
             return;
         }
 
-        AppContainer.GetService<GameRunner>().StartGame(SelectedGameCard.Descriptor);
+        var result = await AppContainer
+            .GetService<IMessageBoxHelper>()
+            .ShowMessageBox(
+                "是否继续上一次的进度。是：继续，否：重新开始",
+                "继续进度？",
+                MessageBoxType.YesNoCancel
+            );
+        if (result == MessageBoxResult.Cancel)
+        {
+            return;
+        }
+
+        AppContainer
+            .GetService<GameRunner>()
+            .StartGame(SelectedGameCard.Descriptor, result == MessageBoxResult.Ok);
     }
 
     private void TimerOnElapsed(object? sender, ElapsedEventArgs e)

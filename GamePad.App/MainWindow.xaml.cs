@@ -59,7 +59,7 @@ public sealed partial class MainWindow : Window
         if (e.SimplePadButtonType == SimplePadButtonType.Home)
         {
             // 双击 Home 键
-            if (DateTime.Now - _lastPressHomeButtonTime < TimeSpan.FromMilliseconds(500))
+            if (DateTime.Now - _lastPressHomeButtonTime < TimeSpan.FromMilliseconds(2000))
             {
                 HandleHomeDoubleClick();
             }

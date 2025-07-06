@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
+using System.Threading.Tasks;
 using GamePad.Controller;
 using GamePad.Controller.Watcher;
 using GamePad.Foundation;
@@ -28,7 +29,7 @@ using Windows.UI.Core;
 
 namespace GamePad.UI.View;
 
-public sealed partial class MainView : UserControl
+public sealed partial class MainView : UserControl, IMessageBoxHelper
 {
     private readonly XPadKeyboardListener _keyboardListener;
 
@@ -64,6 +65,8 @@ public sealed partial class MainView : UserControl
 
         _keyboardListener.XPadKeyPressed += OnXPadKeyPressed;
         Loaded += OnLoaded;
+
+        ViewStartup.MessageBoxHelper = this;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -248,5 +251,51 @@ public sealed partial class MainView : UserControl
                 await errorDialog.ShowAsync();
             }
         }
+    }
+
+    public async Task<MessageBoxResult> ShowMessageBox(
+        string message,
+        string title,
+        MessageBoxType messageBoxType
+    )
+    {
+        var dialog = new ContentDialog
+        {
+            Title = title,
+            Content = message,
+            XamlRoot = this.XamlRoot,
+        };
+        switch (messageBoxType)
+        {
+            case MessageBoxType.Ok:
+                dialog.CloseButtonText = "确定";
+                break;
+            case MessageBoxType.OkCancel:
+                dialog.PrimaryButtonText = "确定";
+                dialog.CloseButtonText = "取消";
+                break;
+            case MessageBoxType.YesNo:
+                dialog.PrimaryButtonText = "是";
+                dialog.CloseButtonText = "否";
+                break;
+            case MessageBoxType.YesNoCancel:
+                dialog.PrimaryButtonText = "是";
+                dialog.SecondaryButtonText = "否";
+                dialog.CloseButtonText = "取消";
+                break;
+            default:
+                dialog.CloseButtonText = "操作无效";
+                break;
+        }
+
+        var result = await dialog.ShowAsync();
+
+        return result switch
+        {
+            ContentDialogResult.Primary => MessageBoxResult.Ok,
+            ContentDialogResult.Secondary => MessageBoxResult.No,
+            ContentDialogResult.None => MessageBoxResult.Cancel,
+            _ => MessageBoxResult.None,
+        };
     }
 }

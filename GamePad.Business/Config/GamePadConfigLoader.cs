@@ -27,6 +27,15 @@ public class GamePadConfigLoader
             string.Join(";", config.Simulators.Select(s => s.SimulatorName))
         );
 
+        foreach (var simulator in config.Simulators)
+        {
+            Log.Information(
+                "[Config] load simulator. {name} {path}",
+                simulator.SimulatorName,
+                simulator.FilePath
+            );
+        }
+
         return config;
     }
 
