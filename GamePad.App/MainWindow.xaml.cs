@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
+using System.Threading.Tasks;
 using GamePad.Business;
 using GamePad.Controller;
 using GamePad.Controller.Watcher;
@@ -17,6 +18,7 @@ using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
+using Serilog;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
 
@@ -60,7 +62,7 @@ public sealed partial class MainWindow : Window
     {
         // 创建一个定时器，每100毫秒激活一次窗口
         DispatcherTimer focusTimer = new DispatcherTimer();
-        focusTimer.Interval = TimeSpan.FromMilliseconds(100);
+        focusTimer.Interval = TimeSpan.FromMilliseconds(200);
 
         DateTime endTime = DateTime.Now.AddSeconds(seconds);
 
@@ -70,10 +72,13 @@ public sealed partial class MainWindow : Window
             this.Activate();
             _appWindow?.MoveInZOrderAtTop();
 
+            ForeWindowHelper.MakeWindowTopmostAndFocus(this);
+
             // 检查是否已经达到指定的持续时间
             if (DateTime.Now >= endTime)
             {
                 (s as DispatcherTimer)?.Stop();
+                ForeWindowHelper.CancelTopmost(this);
             }
         };
 
@@ -86,7 +91,7 @@ public sealed partial class MainWindow : Window
         if (e.SimplePadButtonType == SimplePadButtonType.Home)
         {
             // 双击 Home 键
-            if (DateTime.Now - _lastPressHomeButtonTime < TimeSpan.FromMilliseconds(2000))
+            if (DateTime.Now - _lastPressHomeButtonTime < TimeSpan.FromSeconds(3))
             {
                 HandleHomeDoubleClick();
             }
@@ -97,6 +102,7 @@ public sealed partial class MainWindow : Window
 
     private void HandleHomeDoubleClick()
     {
+        Log.Information("HandleHomeDoubleClick");
         AppContainer.GetService<GameRunner>().KillAllGame();
 
         AppContainer
@@ -107,6 +113,13 @@ public sealed partial class MainWindow : Window
                 _appWindow?.MoveInZOrderAtTop();
                 _appWindow?.Show(true);
                 this.Activate();
+            });
+
+        ForeWindowHelper.MakeWindowTopmostAndFocus(this);
+        Task.Delay(1000)
+            .ContinueWith(_ =>
+            {
+                ForeWindowHelper.CancelTopmost(this);
             });
     }
 

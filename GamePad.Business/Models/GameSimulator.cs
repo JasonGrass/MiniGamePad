@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using GamePad.Business.Config;
 using GamePad.Foundation;
 using Serilog;
@@ -65,6 +66,12 @@ public static class GameSimulatorExtensions
             return;
         }
 
+        var processes = GetProcesses(simulator);
+        if (!processes.Any())
+        {
+            return;
+        }
+
         var game = AppContainer
             .GetService<GamePadConfigProvider>()
             .GetGames()
@@ -104,5 +111,13 @@ public static class GameSimulatorExtensions
             Console.WriteLine($"Failed to kill game process: {ex.Message}");
             // Handle exceptions such as access denied, process not found, etc.
         }
+    }
+
+    private static Process[] GetProcesses(GameSimulator simulator)
+    {
+        var name = Path.GetFileNameWithoutExtension(simulator.FilePath);
+        var processes = System.Diagnostics.Process.GetProcessesByName(name);
+
+        return processes;
     }
 }
