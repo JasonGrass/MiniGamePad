@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using GamePad.Business.Config;
+using GamePad.Business.Game;
 using GamePad.Foundation;
 using Serilog;
 
@@ -12,6 +13,11 @@ public class GameSimulator
     public GameSimulatorType SimulatorType { get; set; }
 
     public string FilePath { get; set; } = "";
+
+    /// <summary>
+    /// 游戏状态缓存文件夹路径
+    /// </summary>
+    public string StateCacheFolder { get; set; } = "";
 }
 
 public enum GameSimulatorType
@@ -73,7 +79,7 @@ public static class GameSimulatorExtensions
         }
 
         var game = AppContainer
-            .GetService<GamePadConfigProvider>()
+            .GetService<GameListProvider>()
             .GetGames()
             .FirstOrDefault(g => g.Name == "mesen_exit");
 

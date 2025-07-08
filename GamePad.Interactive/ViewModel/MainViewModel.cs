@@ -8,6 +8,7 @@ using System.Timers;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GamePad.Business;
 using GamePad.Business.Config;
+using GamePad.Business.Game;
 using GamePad.Foundation;
 using GamePad.Interactive.Models;
 using GamePad.Interactive.Utils;
@@ -19,7 +20,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly Timer _timer;
 
-    private readonly List<string> _notShowGameIds = ["demo", "mesen_exit"];
+    private readonly List<string> _notShowGameIds = ["mesen_exit"];
 
     [ObservableProperty]
     private string _currentTime = DateTime.Now.ToString("HH:mm");
@@ -42,7 +43,7 @@ public partial class MainViewModel : ObservableObject
     private async Task Load()
     {
         var items = AppContainer
-            .GetService<GamePadConfigProvider>()
+            .GetService<GameListProvider>()
             .GetGames()
             .Where(g => !_notShowGameIds.Contains(g.Id))
             .ToList();

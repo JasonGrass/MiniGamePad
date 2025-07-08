@@ -28,10 +28,9 @@ public class GameRunner
 
         try
         {
-            if (!loadLastSession && File.Exists(descriptor.StateCacheFilePath))
+            if (!loadLastSession)
             {
-                File.Delete(descriptor.StateCacheFilePath);
-                Log.Information("删除游戏缓存。{file}", descriptor.StateCacheFilePath);
+                DeleteStateCache(descriptor, simulator);
             }
 
             var gameParams = simulator.BuildParams(descriptor.FilePath, loadLastSession);
@@ -51,6 +50,25 @@ public class GameRunner
         {
             Console.WriteLine($"Failed to start game: {ex.Message}");
             Log.Error(ex, "启动游戏失败. {game}", descriptor.FilePath);
+        }
+    }
+
+    private void DeleteStateCache(GameDescriptor descriptor, GameSimulator simulator)
+    {
+        if (File.Exists(descriptor.StateCacheFilePath))
+        {
+            File.Delete(descriptor.StateCacheFilePath);
+            Log.Information("删除游戏缓存。{file}", descriptor.StateCacheFilePath);
+        }
+
+        var cacheFile = Path.Combine(
+            simulator.StateCacheFolder,
+            Path.GetFileNameWithoutExtension(descriptor.FilePath) + ".rgd"
+        );
+        if (File.Exists(cacheFile))
+        {
+            File.Delete(cacheFile);
+            Log.Information("删除游戏缓存。{file}", cacheFile);
         }
     }
 

@@ -106,12 +106,12 @@
             <GridView.ItemTemplate>
                 <DataTemplate x:DataType="models:GameCardViewObject">
                     <Grid
-                        Width="360" Height="480" Margin="4"
+                        Width="332" Height="400" Margin="4"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         CornerRadius="8" BorderThickness="1"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="300" />
+                            <RowDefinition Height="240" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 

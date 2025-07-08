@@ -17,15 +17,6 @@ public class GamePadConfigProvider
         _config = config;
     }
 
-    public IList<GameDescriptor> GetGames()
-    {
-        if (_config == null)
-        {
-            throw new InvalidOperationException("Configuration has not been loaded.");
-        }
-        return _config.Games;
-    }
-
     public IList<GameSimulator> GetSimulators()
     {
         if (_config == null)
@@ -33,5 +24,14 @@ public class GamePadConfigProvider
             throw new InvalidOperationException("Configuration has not been loaded.");
         }
         return _config.Simulators;
+    }
+
+    public GamePadConfig GetConfig()
+    {
+        if (_config == null)
+        {
+            throw new InvalidOperationException("Configuration has not been loaded.");
+        }
+        return _config;
     }
 }

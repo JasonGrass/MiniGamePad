@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using GamePad.Business.Config;
+using GamePad.Business.Game;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.UI.Dispatching;
@@ -32,14 +33,19 @@ public class WinUiHostedService<TApplication> : IHostedService, IDisposable
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         var configProvider = _serviceProvider.GetService<GamePadConfigProvider>();
+        var gameProvider = _serviceProvider.GetService<GameListProvider>();
         if (configProvider == null)
         {
             throw new InvalidOperationException("No GamePadConfigProvider");
         }
-        else
+
+        if (gameProvider == null)
         {
-            await configProvider.Load();
+            throw new InvalidOperationException("No GameListProvider");
         }
+
+        await configProvider.Load();
+        await gameProvider.Load();
 
         var thread = new Thread(Main) { Name = "UI" };
         thread.SetApartmentState(ApartmentState.STA);
