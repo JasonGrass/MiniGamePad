@@ -52,3 +52,21 @@ StateCacheFolder 模拟器自身的状态缓存目录（这个不是随便配置
 
 GamePad.App_x_x64.cer   证书文件
 GamePad.App_x_x64.msix  安装包
+
+## 安装
+
+1 先安装 cer 证书，添加为受信任的根证书  
+
+2 安装 App 运行时
+
+[Older downloads for the Windows App SDK - Windows apps | Microsoft Learn](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads-archive )
+
+这里需要安装 1.7 的 Windows App Runtime(x64)
+
+3 安装 .NET8 Windows 运行时
+
+[Download .NET 8.0 (Linux, macOS, and Windows) | .NET](https://dotnet.microsoft.com/en-us/download/dotnet/8.0 )
+
+4 安装 misx 文件
+
+PowerShell 运行 `Add-AppxPackage -Path .\GamePad.App_1.0.20.0_x64.msix`
