@@ -41,3 +41,14 @@ FilePath 模拟器执行文件路径
 StateCacheFolder 模拟器自身的状态缓存目录（这个不是随便配置的，根据模拟器的实际 SaveStates 来填写。 目前仅支持 Mesen）
 
 `[[Games]]` 具体的游戏，对于 mesen 模拟器，必须配置一个 `mesen_exit` 游戏，用于触发游戏退出时的进度自动保存。
+
+## 发布
+
+直接在 Release 编译，就会在输出目录的 AppPackages 文件夹中生成安装包。
+
+具体发布配置，见 csproj 中的 `Publish Properties` 配置部分。
+
+重点是如下两个文件：
+
+GamePad.App_x_x64.cer   证书文件
+GamePad.App_x_x64.msix  安装包
