@@ -71,8 +71,9 @@ public static class XPadButtonClassifier
             return SimplePadButtonType.RightTrigger;
         }
 
-        if (xOffset == 0 && yOffset == 0)
+        if (Math.Abs(xOffset) < 10000 && Math.Abs(yOffset) < 10000)
         {
+            // 触发摇杆的阈值，避免误触和判断太过灵敏
             return SimplePadButtonType.None;
         }
 
