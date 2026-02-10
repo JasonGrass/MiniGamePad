@@ -1,3 +1,4 @@
+using Serilog;
 using SharpDX.XInput;
 
 namespace GamePad.Controller.Watcher;
@@ -22,7 +23,7 @@ internal class XPadWatcherRunner
 
     public async Task Watch()
     {
-        var previousState = _controller.GetState();
+        State? previousState = null;
 
         while (!IsDispose)
         {
@@ -30,6 +31,7 @@ internal class XPadWatcherRunner
             {
                 if (!_controller.IsConnected)
                 {
+                    previousState = null;
                     await Task.Delay(TimeSpan.FromSeconds(2));
                     continue;
                 }
@@ -39,18 +41,24 @@ internal class XPadWatcherRunner
                 //    break;
                 //}
                 var state = _controller.GetState();
-                if (previousState.PacketNumber != state.PacketNumber)
+
+                if (previousState == null)
+                {
+                    previousState = state;
+                }
+                else if (previousState.Value.PacketNumber != state.PacketNumber)
                 {
                     GamepadButtonPressed?.Invoke(this, state.Gamepad);
+                    previousState = state;
                 }
 
                 await Task.Delay(DefaultInterval);
-                previousState = state;
             }
             catch (Exception ex)
             {
+                Log.Error(ex, "Error watching gamepad state for user index {UserIndex}", UserIndex);
                 Console.WriteLine(ex);
-                throw;
+                // throw;
             }
         }
     }
