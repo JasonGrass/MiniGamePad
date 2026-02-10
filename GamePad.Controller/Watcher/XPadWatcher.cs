@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Serilog;
 using SharpDX.XInput;
 
 namespace GamePad.Controller.Watcher;
@@ -36,7 +37,14 @@ public class XPadWatcher
         {
             _ = runner.Watch();
         }
-        _guideButtonWatcher.Watch();
+        try
+        {
+            _guideButtonWatcher.Watch();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex,"Guide home button watch failed");
+        }
     }
 
     private void OnGamepadButtonPressed(object? sender, Gamepad e)

@@ -14,4 +14,9 @@
 
   </ItemGroup>
 
+  
+  <ItemGroup>
+    <ProjectReference Include="..\GamePad.Foundation\GamePad.Foundation.csproj" />
+  </ItemGroup>
+
 </Project>
