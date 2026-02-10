@@ -16,7 +16,7 @@ internal class GuideButtonWatcher
 {
     private const ushort XINPUT_GAMEPAD_GUIDE = 0x0400;
 
-    [DllImport("xinput1_3.dll", EntryPoint = "#100")] // 使用 XInputGetStateEx 的 ordinal
+    [DllImport("xinput1_4.dll", EntryPoint = "#100")] // 使用 XInputGetStateEx 的 ordinal
     private static extern int XInputGetStateEx(int dwUserIndex, ref XInputStateEx pState);
 
     [StructLayout(LayoutKind.Sequential)]
