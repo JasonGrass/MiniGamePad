@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -16,6 +15,8 @@ namespace GamePad.UI.View;
 
 public partial class MainView : UserControl
 {
+    public event EventHandler? ShutdownRequested;
+
     private readonly MainViewModel _vm;
     private readonly GamePadConfigProvider _settings;
     private Overlay? _dialog;
@@ -143,7 +144,8 @@ public partial class MainView : UserControl
             if (_dialog is ChoiceDialog choice) choice.OnPad(key);
             return;
         }
-        Log.Information("XInput slot {Slot} {Key} -> library", slot, key);
+        Log.Information("XInput slot {Slot} {Key} -> {Target}", slot, key,
+            Toolbar.IsKeyboardFocusWithin ? "toolbar" : "library");
         Handle(key);
     }
 
@@ -177,6 +179,29 @@ public partial class MainView : UserControl
     private void Handle(Pad key)
     {
         if (_launching || _vm.Running) return;
+        if (key == Pad.Start) { OpenSettings(); return; }
+        if (key == Pad.Y)
+        {
+            PowerButton.Focus();
+            return;
+        }
+        if (Toolbar.IsKeyboardFocusWithin && Keyboard.FocusedElement is Button tool)
+        {
+            switch (key)
+            {
+                case Pad.A:
+                    tool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    break;
+                case Pad.Left or Pad.Right:
+                    tool.MoveFocus(new(key == Pad.Left ? FocusNavigationDirection.Left : FocusNavigationDirection.Right));
+                    break;
+                case Pad.Down or Pad.B:
+                    Focus();
+                    Reveal();
+                    break;
+            }
+            return;
+        }
         Focus();
         switch (key)
         {
@@ -185,9 +210,13 @@ public partial class MainView : UserControl
                 else if (_vm.Cards.Count == 0 && !_vm.Busy && Search.Text.Length == 0) OpenSettings(1);
                 break;
             case Pad.B: Search.Clear(); Reveal(); break;
-            case Pad.Start: OpenSettings(); break;
             case Pad.Left or Pad.Right or Pad.Up or Pad.Down:
                 int current = _vm.Selected == null ? -1 : _vm.Cards.IndexOf(_vm.Selected);
+                if (key == Pad.Up && current < _columns)
+                {
+                    PowerButton.Focus();
+                    return;
+                }
                 int next = LibraryNavigation.Move(current, _vm.Cards.Count, _columns, key);
                 if (next >= 0) _vm.Selected = _vm.Cards[next];
                 Log.Information("Library index {Before} -> {After}, columns={Columns}, count={Count}",
@@ -210,6 +239,7 @@ public partial class MainView : UserControl
 
     private async Task<bool?> ShowModal(Overlay dialog)
     {
+        var previousTool = Toolbar.IsKeyboardFocusWithin ? Keyboard.FocusedElement as Button : null;
         _dialog = dialog;
         Surface.IsEnabled = false;
         Shade.Child = dialog;
@@ -221,7 +251,7 @@ public partial class MainView : UserControl
             Shade.Visibility = Visibility.Collapsed;
             Surface.IsEnabled = true;
             _dialog = null;
-            Focus();
+            if (previousTool?.Focus() != true) Focus();
         }
     }
 
@@ -296,8 +326,7 @@ public partial class MainView : UserControl
         if (choice == true) Host.Close();
         else if (choice == false && await ShowModal(new ChoiceDialog("确定要关闭电脑吗？", "确认关机")) == true)
         {
-            try { Process.Start(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), "/s /t 0"); }
-            catch (Exception ex) { _vm.Error = ex.Message; }
+            ShutdownRequested?.Invoke(this, EventArgs.Empty);
         }
     }
 }

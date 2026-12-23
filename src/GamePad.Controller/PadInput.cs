@@ -16,6 +16,7 @@ public sealed class PadInput
         if ((pressed & 0x400) != 0) return Button.Home;
         if ((pressed & 0x2000) != 0) return Button.B;
         if ((pressed & 0x1000) != 0) return Button.A;
+        if ((pressed & 0x8000) != 0) return Button.Y;
         if ((pressed & 0x10) != 0) return Button.Start;
         var direction = (buttons & 15) switch
         {

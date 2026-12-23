@@ -6,4 +6,5 @@
   <Project Path="src/GamePad.Interactive/GamePad.Interactive.csproj" Id="75df3e2b-4db7-4695-804e-c24baa78fb8a" />
   <Project Path="src/GamePad.UI/GamePad.UI.csproj" />
   <Project Path="tests/GamePad.Tests/GamePad.Tests.csproj" />
+  <Project Path="tests/GamePad.InputSmoke/GamePad.InputSmoke.csproj" />
 </Solution>

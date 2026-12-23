@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using GamePad.Business;
 using GamePad.Business.Config;
@@ -18,6 +20,11 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         var view = new MainView(model, settings);
+        view.ShutdownRequested += (_, _) =>
+        {
+            try { Process.Start(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), "/s /t 0"); }
+            catch (Exception ex) { model.Error = ex.Message; }
+        };
         Content = view;
         SizeChanged += (_, _) =>
         {

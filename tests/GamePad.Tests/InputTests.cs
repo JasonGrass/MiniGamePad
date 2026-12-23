@@ -30,6 +30,7 @@ public sealed class InputTests
     [InlineData(0, 12000, 300, Pad.None)]
     [InlineData(0x1008, 0, 0, Pad.A)]
     [InlineData(0x2000, 32767, 0, Pad.B)]
+    [InlineData(0x8000, 0, 0, Pad.Y)]
     [InlineData(0x10, 0, 0, Pad.Start)]
     [InlineData(0x400, 0, 0, Pad.Home)]
     public void NativeStatesProduceCommands(int buttons, int x, int y, Pad expected) =>

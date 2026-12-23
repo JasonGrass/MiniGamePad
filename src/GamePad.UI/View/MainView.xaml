@@ -5,7 +5,7 @@
     Foreground="{StaticResource Ink}">
     <UserControl.Resources>
         <utils:LocalImage x:Key="LocalImage"/>
-        <Style x:Key="Tool" BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
+        <Style x:Key="Tool" BasedOn="{StaticResource NavigationButton}" TargetType="Button">
             <Setter Property="Margin" Value="10,0,0,0"/>
             <Setter Property="Padding" Value="12,8"/>
             <Setter Property="Height" Value="42"/>
@@ -77,12 +77,13 @@
                     <Border BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" Margin="22,11"/>
                     <TextBlock Text="游戏库" FontSize="19" VerticalAlignment="Center" FontWeight="SemiBold"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <StackPanel x:Name="Toolbar" Orientation="Horizontal" DockPanel.Dock="Right"
+                            KeyboardNavigation.DirectionalNavigation="Contained">
                     <Button Style="{StaticResource Tool}" FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" ToolTip="重新扫描 (F5)" Click="RefreshClicked"/>
                     <Button Style="{StaticResource Tool}" Click="SettingsClicked" ToolTip="设置 (F2)">
                         <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" VerticalAlignment="Center"/><TextBlock Text="  设置"/></StackPanel>
                     </Button>
-                    <Button Style="{StaticResource Tool}" FontFamily="Segoe MDL2 Assets" Content="&#xE7E8;" ToolTip="电源" Click="PowerClicked"/>
+                    <Button Style="{StaticResource Tool}" FontFamily="Segoe MDL2 Assets" Content="&#xE7E8;" x:Name="PowerButton" AutomationProperties.Name="电源" ToolTip="电源（手柄 Y 定位，A 打开）" Click="PowerClicked"/>
                     <TextBlock x:Name="Clock" Margin="22,0,0,0" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 </StackPanel>
                 <Grid MaxWidth="310" Margin="16,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right" MinWidth="220" Height="42">
@@ -92,6 +93,15 @@
             </DockPanel>
             <TextBlock x:Name="Warning" Grid.Row="1" Text="{Binding Error}" Foreground="#FFC380" TextWrapping="Wrap" Margin="4,0,4,8"/>
             <Grid Grid.Row="2" x:Name="Body" SizeChanged="BodyResized">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsKeyboardFocusWithin, ElementName=Toolbar}" Value="True">
+                                <Setter Property="Opacity" Value=".62"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
                 <Grid.RowDefinitions><RowDefinition x:Name="HeroRow" Height="0"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="SideColumn" Width=".66*"/></Grid.ColumnDefinitions>
                 <ListBox x:Name="Library" Grid.Row="1" Background="Transparent" BorderThickness="0" Focusable="False"
@@ -171,11 +181,10 @@
                 <TextBlock Text="{Binding Status}" Style="{StaticResource Hint}"/>
                 <TextBlock x:Name="PadStatus" Margin="22,0,0,0" Style="{StaticResource Hint}"/>
                 <TextBlock TextAlignment="Right" Foreground="{StaticResource Muted}" FontSize="14">
-                    <Run Foreground="{StaticResource Mint}">↑ ↓ ← →</Run>  选择　　 <Run Foreground="{StaticResource Mint}">Enter / A</Run>  启动　　 Esc / B  返回
+                    <Run Foreground="{StaticResource Mint}">↑ ↓ ← →</Run>  选择　　<Run Foreground="{StaticResource Mint}">Y</Run>  定位电源　　<Run Foreground="{StaticResource Mint}">Enter / A</Run>  确认　　Esc / B  返回
                 </TextBlock>
             </DockPanel>
         </Grid>
         <Border x:Name="Shade" Padding="16" Background="#AC000714" Visibility="Collapsed"/>
     </Grid>
 </UserControl>
-

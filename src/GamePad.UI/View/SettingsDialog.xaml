@@ -176,7 +176,7 @@
                                 </StackPanel>
                             </Border>
                             <TextBlock Text="游戏库操作" Style="{StaticResource Label}"/>
-                            <TextBlock Text="方向键 / 十字键 / 摇杆　　选择游戏&#10;Enter / A　　启动或确认&#10;Esc / B　　清空搜索或返回&#10;F2 / Start　　打开设置&#10;双击 Guide　　请求关闭本次启动的 Mesen" Style="{StaticResource Hint}" LineHeight="25"/>
+                            <TextBlock Text="方向键 / 十字键 / 摇杆　　选择游戏&#10;Enter / A　　启动或确认&#10;Esc / B　　清空搜索或返回&#10;首行向上 / Y　　定位电源按钮&#10;F2 / Start　　打开设置&#10;双击 Guide　　请求关闭本次启动的 Mesen" Style="{StaticResource Hint}" LineHeight="25"/>
                             <TextBlock Text="连接排查" Style="{StaticResource Label}"/>
                             <TextBlock Text="自动检测 4 个 XInput 槽位。若未检测到手柄，请检查设备的 XInput 模式和驱动。日志记录连接、断开、错误码及游戏库导航。" Style="{StaticResource Hint}"/>
                             <Button Content="打开日志目录" HorizontalAlignment="Left" Margin="0,18,0,0" Click="OpenLogs"/>
@@ -187,4 +187,3 @@
         </Grid>
     </Border>
 </local:Overlay>
-

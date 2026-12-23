@@ -14,13 +14,13 @@ public partial class ChoiceDialog : Overlay
         Primary.Content = primary;
         Secondary.Content = secondary;
         if (secondary == null) Secondary.Visibility = Visibility.Collapsed;
-        Loaded += (_, _) => (secondary == null ? Options.Children[2] : Primary).Focus();
+        Loaded += (_, _) => (secondary == null ? CancelButton : Primary).Focus();
     }
 
     public void OnPad(Pad key)
     {
         if (key == Pad.B) { Finish(); return; }
-        if (Keyboard.FocusedElement is not Button selected) return;
+        if (!Options.IsKeyboardFocusWithin || Keyboard.FocusedElement is not Button selected) return;
         if (key == Pad.A) Choose(selected, new RoutedEventArgs());
         else if (key is Pad.Left or Pad.Up or Pad.Right or Pad.Down)
             selected.MoveFocus(new(key is Pad.Left or Pad.Up ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next));

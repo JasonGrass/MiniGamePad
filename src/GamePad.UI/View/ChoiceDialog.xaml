@@ -7,9 +7,12 @@
         <StackPanel>
             <TextBlock x:Name="Heading" Style="{StaticResource Title}" TextWrapping="Wrap"/>
             <StackPanel x:Name="Options" KeyboardNavigation.TabNavigation="Cycle">
-                <Button x:Name="Primary" Style="{StaticResource Primary}" Click="Choose" Margin="0,8" Padding="15"/>
+                <StackPanel.Resources>
+                    <Style TargetType="Button" BasedOn="{StaticResource NavigationButton}"/>
+                </StackPanel.Resources>
+                <Button x:Name="Primary" Click="Choose" Margin="0,8" Padding="15"/>
                 <Button x:Name="Secondary" Click="Choose" Margin="0,8" Padding="15"/>
-                <Button Content="取消" Margin="0,8" Padding="15" Click="Choose"/>
+                <Button x:Name="CancelButton" Content="取消" Margin="0,8" Padding="15" Click="Choose"/>
             </StackPanel>
         </StackPanel>
     </Border>

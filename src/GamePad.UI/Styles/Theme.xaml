@@ -31,6 +31,15 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <Style x:Key="NavigationButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Style.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="Background" Value="{StaticResource Mint}"/>
+                <Setter Property="Foreground" Value="{StaticResource Ocean}"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="{StaticResource Mint}"/>
         <Setter Property="Foreground" Value="{StaticResource Ocean}"/>

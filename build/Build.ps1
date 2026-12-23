@@ -28,9 +28,13 @@ if (!$IsccPath) { throw "Install Inno Setup 7 or specify -IsccPath." }
 
 # Publish into a fresh directory so older builds and user files can never be bundled.
 $publish = Join-Path $root ("artifacts/publish/win-x64-" + [Guid]::NewGuid().ToString("N"))
-dotnet publish "$root/src/GamePad.App/GamePad.App.csproj" -c Release -r win-x64 --self-contained true `
+dotnet publish "$root/src/GamePad.App/GamePad.App.csproj" -c Release -r win-x64 --self-contained false `
     -p:DebugType=None -p:DebugSymbols=false -o $publish @restore
 if ($LASTEXITCODE) { throw "Publish failed ($LASTEXITCODE)" }
+$runtime = (Get-Content -LiteralPath "$publish/GamePad.App.runtimeconfig.json" -Raw | ConvertFrom-Json).runtimeOptions
+if ($runtime.includedFrameworks -or $runtime.frameworks.name -notcontains 'Microsoft.WindowsDesktop.App') {
+    throw "Expected a framework-dependent WPF publish."
+}
 & $IsccPath /Qp "/DPublishDir=$publish" "$PSScriptRoot/GamePad.iss"
 if ($LASTEXITCODE) { throw "Inno Setup failed ($LASTEXITCODE)" }
 Write-Output "Desktop: $publish"

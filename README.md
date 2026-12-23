@@ -4,11 +4,17 @@
 
 ## 开始使用
 
-1. 运行 `GamePad-2.0.0.0-win-x64-Setup.exe`，按提示安装到当前用户目录。支持 Windows 10 2004（19041）及以上的 x64 系统。安装包自带 .NET 10 桌面运行时，无需管理员权限或导入证书。未签名的 EXE 仍可能触发 Windows 安全提示。也可以直接在完整发布目录中运行 `GamePad.App.exe`。
+1. 在 Windows 10 2004（19041）及以上的 x64 系统上，先确认已安装 **.NET 10 Desktop Runtime (x64)**。运行 `dotnet --list-runtimes` 可检查是否有 `Microsoft.WindowsDesktop.App 10.0.x`。运行 `GamePad-2.0.2.0-win-x64-Setup.exe` 安装到当前用户目录，或直接在完整发布目录中运行 `GamePad.App.exe`。两者均使用系统运行时。GamePad 安装包无需管理员权限或导入证书，未签名的 EXE 仍可能触发 Windows 安全提示。
 2. 进入右上角的「设置 → 游戏目录」，添加一个或多个游戏目录。新目录及原有目录默认包含子目录，每个目录均可单独关闭此选项。
 3. 在「模拟器」中检查自动发现的 `Mesen.exe` 路径，或点击「浏览」手动选择。自动发现仅检查已配置的程序、应用所在目录、常见安装位置、下载目录、游戏目录和这些位置下名称以 Mesen 开头的一级目录。确认候选项来自可信位置，再保存设置。
 4. 「最近进度目录」通常留空。程序根据模拟器旁的 `settings.json` 识别便携版，否则使用系统文档目录下的 `Mesen2/RecentGames`。如需手动设置，请指向模拟器实际使用的 `RecentGames`，与 `SaveStates` 不同。修改此字段不会移动或重定向 Mesen 的文件。
 5. 在「外观布局」选择「封面网格」或「大图预览」。网格左侧显示多行游戏，右侧是当前详情。大图模式在上方放大当前画面，下方显示一行封面，可上下翻行。保存后立即生效，切换时保留仍在库中的当前选项。旧配置默认使用封面网格。
+
+## 从旧版升级
+
+退出 GamePad，运行新版安装包并选择原安装目录即可。请给 GamePad 使用独立目录。升级会清理安装根目录和旧 .NET 运行时的 13 个语言目录中的 **所有 EXE 和 DLL**，保留 Inno 卸载程序和正在运行的安装包。请将 Mesen 等其他程序放在独立子目录或安装目录之外。
+
+安装器识别到旧版 GamePad 后，先将旧程序文件临时改名，再复制新版文件，成功后删除临时文件。若文件被占用，安装器会提示具体路径并尝试恢复已改名的文件。其他子目录、配置、游戏和存档不参与清理。使用免安装版时，请将完整发布目录放到新位置，避免混用旧运行时。
 
 ## 操作与手柄排查
 
@@ -17,11 +23,14 @@
 | 移动选择 | 方向键 | 十字键或摇杆 |
 | 启动、确认 | Enter | A |
 | 返回、清空搜索 | Esc | B |
+| 聚焦电源按钮 | 游戏首行按 ↑ | Y，或在游戏首行向上 |
 | 打开设置 | F2 | Start |
 | 保存设置 | Ctrl+S | Start |
 | 搜索游戏名或标签 | Ctrl+F | — |
 | 强制重新扫描 | F5 | — |
 | 请求正常退出本次启动的 Mesen | 在 Mesen 窗口按 Alt+F4 | 3 秒内双击 Guide |
+
+在游戏库按手柄 **Y**，或在首行向上，焦点会移到右上角的电源按钮。按 **A** 打开菜单，上下选择「退出 GamePad」或「关闭电脑」，再按 **A**。关机需要二次确认，默认选中「取消」。在工具栏左右切换按钮，向下或按 **B** 回到原来的游戏。空游戏库也能使用电源菜单。
 
 单击封面选中，双击启动。搜索时左右键移动文字光标，确认输入法候选后可按 Enter 启动。设置左上角的汉堡菜单可以收起导航栏。设置中上下选择页面，右键或 Enter 进入内容，Esc 取消。手柄进入页面用右方向或 A，原生文件选择器可用鼠标和键盘。
 
@@ -70,6 +79,7 @@ dotnet test tests/GamePad.Tests --no-restore
 ```
 
 - 前三条分别执行 Debug 构建、测试、Release 构建。普通构建依赖本机 .NET 10 Desktop Runtime。
-- `-Package` 使用 Release 自包含发布，输出到独立的 `artifacts/publish/win-x64-<批次>/`，再由 [Inno Setup 脚本](build/GamePad.iss) 生成 `artifacts/installer/*-Setup.exe`。无需 MSIX 签名证书。可以用 `-IsccPath` 指定编译器路径。
-- 完整还原依赖后可加 `-Offline`。首次自包含发布还需要下载对应的 win-x64 运行时包。
+- `-Package` 使用 Release 框架依赖发布，输出到独立的 `artifacts/publish/win-x64-<批次>/`，验证未捆绑运行时后，由 [Inno Setup 脚本](build/GamePad.iss) 生成 `artifacts/installer/*-Setup.exe`。无需 MSIX 签名证书。可以用 `-IsccPath` 指定编译器路径。
+- 完整还原依赖后可加 `-Offline`。使用 `dotnet run --project tests/GamePad.InputSmoke --no-build` 在独立 WPF 窗口中验证电源菜单的手柄导航。测试使用临时游戏库，只记录模拟关机请求。
+- 打包后将构建输出的 Desktop 路径作为 `./tests/Test-InstallerUpgrade.ps1 -PublishDir <发布目录>` 的参数，可在 `artifacts/` 中验证全新安装、旧运行时清理、文件占用回滚及新版文件完整性。
 - 安装目录默认为 `%LOCALAPPDATA%\Programs\GamePad`。卸载保留用户数据，旧 MSIX 版不会自动卸载。避免同时运行两个版本。

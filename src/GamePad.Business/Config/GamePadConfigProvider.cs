@@ -6,7 +6,14 @@ namespace GamePad.Business.Config;
 
 public sealed class GamePadConfigProvider
 {
-    public GamePadConfigLoader Loader { get; } = new(AppBasePath.GetAppDataFolder());
+    public string DataDirectory { get; }
+    public GamePadConfigLoader Loader { get; }
+
+    public GamePadConfigProvider(string? dataDirectory = null)
+    {
+        DataDirectory = dataDirectory ?? AppBasePath.GetAppDataFolder();
+        Loader = new(DataDirectory);
+    }
     public GamePadConfig Current { get; private set; } = new();
     public string? Error { get; private set; }
 

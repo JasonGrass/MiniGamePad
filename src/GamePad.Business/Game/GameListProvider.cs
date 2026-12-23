@@ -1,12 +1,11 @@
 using GamePad.Business.Config;
-using GamePad.Foundation;
 using Serilog;
 
 namespace GamePad.Business.Game;
 
 public sealed class GameListProvider(GamePadConfigProvider settings, GameHistory history)
 {
-    private readonly GameListLoader _loader = new(AppBasePath.GetAppDataFolder());
+    private readonly GameListLoader _loader = new(settings.DataDirectory);
 
     public Task<List<LibraryGame>> Cached() => Task.Run(() =>
         _loader.Cached(settings.Current, settings.Loader.ReadExistingGames()));
