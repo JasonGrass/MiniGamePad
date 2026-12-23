@@ -1,0 +1,14 @@
+Layout = 'CoverGrid'
+GameFolders = ['D:\Games', 'E:\NES']
+TopLevelOnly = ['E:\NES']
+
+[[Simulators]]
+SimulatorName = "Mesen"
+SimulatorType = "Mesen"
+FilePath = 'D:\Emulators\Mesen\Mesen.exe'
+StateCacheFolder = ""
+Fullscreen = true
+EnableAudio = true
+AlwaysOnTop = true
+AspectRatio = "Auto"
+ExtraArguments = "--doNotSaveSettings"

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+      <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GamePad.Business\GamePad.Business.csproj" />
+    <ProjectReference Include="..\GamePad.Foundation\GamePad.Foundation.csproj" />
+  </ItemGroup>
+
+</Project>
+

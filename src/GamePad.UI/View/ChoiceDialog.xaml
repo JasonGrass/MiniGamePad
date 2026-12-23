@@ -1,0 +1,16 @@
+<local:Overlay xmlns:local="clr-namespace:GamePad.UI.View" x:Class="GamePad.UI.View.ChoiceDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Style="{StaticResource Popup}" VerticalAlignment="Center"
+    Width="480"  PreviewKeyDown="KeyPressed">
+    <Border Background="{StaticResource Panel}" BorderThickness="1" BorderBrush="{StaticResource Line}" CornerRadius="16" Padding="32">
+        <StackPanel>
+            <TextBlock x:Name="Heading" Style="{StaticResource Title}" TextWrapping="Wrap"/>
+            <StackPanel x:Name="Options" KeyboardNavigation.TabNavigation="Cycle">
+                <Button x:Name="Primary" Style="{StaticResource Primary}" Click="Choose" Margin="0,8" Padding="15"/>
+                <Button x:Name="Secondary" Click="Choose" Margin="0,8" Padding="15"/>
+                <Button Content="取消" Margin="0,8" Padding="15" Click="Choose"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</local:Overlay>

@@ -1,0 +1,303 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using GamePad.Business.Config;
+using GamePad.Controller;
+using GamePad.Interactive.Models;
+using GamePad.Interactive.ViewModel;
+using Microsoft.Win32;
+using Serilog;
+using Pad = GamePad.Controller.SimplePadButtonType;
+
+namespace GamePad.UI.View;
+
+public partial class MainView : UserControl
+{
+    private readonly MainViewModel _vm;
+    private readonly GamePadConfigProvider _settings;
+    private Overlay? _dialog;
+    private int _columns = 1;
+    private bool _launching;
+    private bool Large => _settings.Current.Layout == LibraryLayout.LargePreview;
+    private Window Host => Window.GetWindow(this);
+
+    public MainView(MainViewModel model, GamePadConfigProvider settings)
+    {
+        _vm = model;
+        _settings = settings;
+        InitializeComponent();
+        DataContext = model;
+        model.PropertyChanged += (_, e) =>
+        {
+            switch (e.PropertyName)
+            {
+                case nameof(model.Cards): FillRows(); break;
+                case nameof(model.Selected): Reveal(); break;
+                case nameof(model.Busy):
+                case nameof(model.Error): UpdateState(); break;
+            }
+        };
+        var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        clock.Tick += (_, _) => Clock.Text = DateTime.Now.ToString("HH:mm");
+        Clock.Text = DateTime.Now.ToString("HH:mm");
+        Loaded += async (_, _) =>
+        {
+            clock.Start();
+            ApplyLayout();
+            Focus();
+            await model.RefreshAsync(first: true);
+            Reveal();
+        };
+        Unloaded += (_, _) => clock.Stop();
+        UpdateState();
+    }
+
+    private void ApplyLayout()
+    {
+        bool large = Large;
+        SideColumn.Width = large ? new GridLength(0) : new GridLength(.66, GridUnitType.Star);
+        Grid.SetRow(Details, large ? 0 : 1);
+        Grid.SetColumn(Details, large ? 0 : 1);
+        Details.Margin = large ? new Thickness(6, 0, 6, 12) : new Thickness(20, 6, 0, 6);
+        DetailsRow.Height = large ? new GridLength(0) : GridLength.Auto;
+        InfoColumn.Width = large ? new GridLength(.95, GridUnitType.Star) : new GridLength(0);
+        Grid.SetRow(Info, large ? 0 : 1);
+        Grid.SetColumn(Info, large ? 1 : 0);
+        Info.VerticalAlignment = large ? VerticalAlignment.Center : VerticalAlignment.Stretch;
+        Info.Margin = large ? new Thickness(30, 0, 15, 0) : new Thickness(2, 18, 2, 2);
+        GameTitle.FontSize = large ? 36 : 26;
+        ResizeCards();
+        Log.Information("Library layout {Layout}", _settings.Current.Layout);
+    }
+
+    private void BodyResized(object sender, SizeChangedEventArgs e) => ResizeCards();
+
+    private void ResizeCards()
+    {
+        if (Body.ActualWidth < 1) return;
+        double width = Body.ActualWidth / (Large ? 1 : 1.66);
+        int columns = (int)Math.Clamp(Math.Round(width / (Large ? 210 : 245)), Large ? 4 : 2, Large ? 9 : 6);
+        double height = Math.Max(68, (Math.Floor(width / columns) - 24) * .75);
+        if (Large)
+        {
+            height = Math.Min(height, Math.Max(68, Body.ActualHeight * .43 - 65));
+            HeroRow.Height = new GridLength(Math.Max(0, Body.ActualHeight - height - 68));
+        }
+        else HeroRow.Height = new GridLength(0);
+        Resources["CoverHeight"] = height;
+        if (_columns != columns)
+        {
+            _columns = columns;
+            FillRows();
+        }
+        Dispatcher.InvokeAsync(Reveal, DispatcherPriority.Loaded);
+    }
+
+    private void FillRows()
+    {
+        Library.Tag = _columns;
+        Library.ItemsSource = _vm.Cards.Chunk(_columns).ToArray();
+        UpdateState();
+        Reveal();
+    }
+
+    private void Reveal()
+    {
+        UpdateState();
+        if (_vm.Selected == null) return;
+        int index = _vm.Cards.IndexOf(_vm.Selected);
+        if (index >= 0 && index / _columns < Library.Items.Count)
+            Library.ScrollIntoView(Library.Items[index / _columns]);
+    }
+
+    private void UpdateState()
+    {
+        Details.Visibility = _vm.Selected == null ? Visibility.Collapsed : Visibility.Visible;
+        Caption.Visibility = string.IsNullOrWhiteSpace(_vm.Selected?.Caption) ? Visibility.Collapsed : Visibility.Visible;
+        Empty.Visibility = _vm.Cards.Count == 0 && !_vm.Busy ? Visibility.Visible : Visibility.Collapsed;
+        EmptyLabel.Text = string.IsNullOrWhiteSpace(Search.Text) ? "添加游戏目录，开始游玩" : "没有匹配的游戏";
+        Warning.Visibility = _vm.Error.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    public void SetPadStatus(string status)
+    {
+        PadStatus.Text = status;
+        if (_dialog is SettingsDialog settings) settings.SetPadStatus(status);
+    }
+
+    public void OnPad(int slot, Pad key)
+    {
+        if (!Host.IsActive || !Host.IsEnabled)
+        {
+            if (key is Pad.A or Pad.Start)
+                Log.Information("XInput slot {Slot} {Key} ignored, window inactive or picker open", slot, key);
+            return;
+        }
+        if (_dialog != null)
+        {
+            Log.Information("XInput slot {Slot} {Key} -> {Dialog}", slot, key, _dialog.GetType().Name);
+            if (_dialog is SettingsDialog settings) settings.OnPad(slot, key);
+            if (_dialog is ChoiceDialog choice) choice.OnPad(key);
+            return;
+        }
+        Log.Information("XInput slot {Slot} {Key} -> library", slot, key);
+        Handle(key);
+    }
+
+    public void OnKeyboard(KeyEventArgs e)
+    {
+        if (_vm.Running || _dialog != null || e.Handled) return;
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F)
+        {
+            Search.Focus();
+            Search.SelectAll();
+            e.Handled = true;
+            return;
+        }
+        if (Keyboard.Modifiers != ModifierKeys.None) return;
+        if (Search.IsKeyboardFocused && e.Key is Key.Left or Key.Right) return;
+        if (e.Key == Key.Enter && Keyboard.FocusedElement is Button) return;
+        if (e.Key == Key.F5) { e.Handled = true; if (!e.IsRepeat) RefreshClicked(this, e); return; }
+        var key = e.Key switch
+        {
+            Key.Left => Pad.Left, Key.Right => Pad.Right, Key.Down => Pad.Down, Key.Up => Pad.Up,
+            Key.Enter => Pad.A, Key.Escape => Pad.B, Key.F2 => Pad.Start,
+            _ => Pad.None
+        };
+        if (key == Pad.None) return;
+        e.Handled = true;
+        if (e.IsRepeat && key is Pad.A or Pad.Start or Pad.B) return;
+        Log.Information("Keyboard {Key} -> library", e.Key);
+        Handle(key);
+    }
+
+    private void Handle(Pad key)
+    {
+        if (_launching || _vm.Running) return;
+        Focus();
+        switch (key)
+        {
+            case Pad.A:
+                if (_vm.Selected != null) Launch(_vm.Selected);
+                else if (_vm.Cards.Count == 0 && !_vm.Busy && Search.Text.Length == 0) OpenSettings(1);
+                break;
+            case Pad.B: Search.Clear(); Reveal(); break;
+            case Pad.Start: OpenSettings(); break;
+            case Pad.Left or Pad.Right or Pad.Up or Pad.Down:
+                int current = _vm.Selected == null ? -1 : _vm.Cards.IndexOf(_vm.Selected);
+                int next = LibraryNavigation.Move(current, _vm.Cards.Count, _columns, key);
+                if (next >= 0) _vm.Selected = _vm.Cards[next];
+                Log.Information("Library index {Before} -> {After}, columns={Columns}, count={Count}",
+                    current, next, _columns, _vm.Cards.Count);
+                break;
+        }
+    }
+
+    private void SearchChanged(object sender, TextChangedEventArgs e)
+    {
+        Watermark.Visibility = Search.Text.Length == 0 ? Visibility.Visible : Visibility.Hidden;
+        _vm.Filter(Search.Text);
+    }
+
+    private async void RefreshClicked(object sender, RoutedEventArgs e)
+    {
+        Focus();
+        await _vm.RefreshAsync(force: true);
+    }
+
+    private async Task<bool?> ShowModal(Overlay dialog)
+    {
+        _dialog = dialog;
+        Surface.IsEnabled = false;
+        Shade.Child = dialog;
+        Shade.Visibility = Visibility.Visible;
+        try { return await dialog.Completion; }
+        finally
+        {
+            Shade.Child = null;
+            Shade.Visibility = Visibility.Collapsed;
+            Surface.IsEnabled = true;
+            _dialog = null;
+            Focus();
+        }
+    }
+
+    private void SettingsClicked(object sender, RoutedEventArgs e) => OpenSettings();
+    private void FoldersClicked(object sender, RoutedEventArgs e) => OpenSettings(1);
+
+    private async void OpenSettings(int page = 0)
+    {
+        if (_dialog != null || _vm.Running) return;
+        try
+        {
+            if (await ShowModal(new SettingsDialog(_settings, PadStatus.Text, page)) == true)
+            {
+                ApplyLayout();
+                await _vm.RefreshAsync();
+                Reveal();
+            }
+        }
+        catch (Exception ex) { _vm.Error = ex.Message; }
+    }
+
+    private void CoverClicked(object sender, RoutedEventArgs e)
+    {
+        if (_vm.Selected == null || _vm.Running) return;
+        try
+        {
+            var picker = new OpenFileDialog { Filter = "图片|*.jpg;*.jpeg;*.png;*.bmp" };
+            if (picker.ShowDialog(Host) == true) _vm.SetCover(picker.FileName);
+        }
+        catch (Exception ex) { _vm.Error = ex.Message; }
+        finally { Focus(); }
+    }
+
+    private void CardClicked(object sender, RoutedEventArgs e)
+    {
+        _vm.Selected = (GameCardViewObject)((Button)sender).DataContext;
+        Focus();
+    }
+
+    private void CardDoubleClicked(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.Left) Launch((GameCardViewObject)((Button)sender).DataContext);
+    }
+
+    private void PlayClicked(object sender, RoutedEventArgs e) => Launch(_vm.Selected);
+
+    private async void Launch(GameCardViewObject? card)
+    {
+        if (card == null || _launching || _dialog != null) return;
+        if (!File.Exists(_settings.Current.Mesen()?.FilePath)) { OpenSettings(2); return; }
+        _launching = true;
+        try
+        {
+            bool resume = _vm.CanResume(card);
+            if (resume)
+            {
+                var result = await ShowModal(new ChoiceDialog(card.Name, "继续上次的进度", "重新开始"));
+                if (result == null) return;
+                resume = result.Value;
+            }
+            Log.Information("Launching game {GameId}, resume={Resume}", card.Id, resume);
+            await _vm.StartAsync(card, resume);
+            Host.Activate();
+        }
+        catch (Exception ex) { _vm.Error = ex.Message; Log.Warning(ex, "Launch failed"); }
+        finally { _launching = false; Focus(); Reveal(); }
+    }
+
+    private async void PowerClicked(object sender, RoutedEventArgs e)
+    {
+        var choice = await ShowModal(new ChoiceDialog("电源", "退出 GamePad", "关闭电脑"));
+        if (choice == true) Host.Close();
+        else if (choice == false && await ShowModal(new ChoiceDialog("确定要关闭电脑吗？", "确认关机")) == true)
+        {
+            try { Process.Start(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), "/s /t 0"); }
+            catch (Exception ex) { _vm.Error = ex.Message; }
+        }
+    }
+}

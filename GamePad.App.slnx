@@ -1,18 +1,9 @@
 <Solution>
-  <Configurations>
-    <Platform Name="ARM64" />
-    <Platform Name="x64" />
-    <Platform Name="x86" />
-  </Configurations>
-  <Project Path="GamePad.App/GamePad.App.csproj">
-    <Platform Solution="*|ARM64" Project="ARM64" />
-    <Platform Solution="*|x64" Project="x64" />
-    <Platform Solution="*|x86" Project="x86" />
-    <Deploy />
-  </Project>
-  <Project Path="GamePad.Business/GamePad.Business.csproj" Id="b34f1791-e0da-42a2-ba8b-7ff5c25855b1" />
-  <Project Path="GamePad.Controller/GamePad.Controller.csproj" Id="97e16b0b-84c2-418e-a053-c6c138cfbfd3" />
-  <Project Path="GamePad.Foundation/GamePad.Foundation.csproj" Id="0de24ff2-341d-4437-a446-9da5c4815a09" />
-  <Project Path="GamePad.Interactive/GamePad.Interactive.csproj" Id="75df3e2b-4db7-4695-804e-c24baa78fb8a" />
-  <Project Path="GamePad.UI/GamePad.UI.csproj" />
+  <Project Path="src/GamePad.App/GamePad.App.csproj" />
+  <Project Path="src/GamePad.Business/GamePad.Business.csproj" Id="b34f1791-e0da-42a2-ba8b-7ff5c25855b1" />
+  <Project Path="src/GamePad.Controller/GamePad.Controller.csproj" Id="97e16b0b-84c2-418e-a053-c6c138cfbfd3" />
+  <Project Path="src/GamePad.Foundation/GamePad.Foundation.csproj" Id="0de24ff2-341d-4437-a446-9da5c4815a09" />
+  <Project Path="src/GamePad.Interactive/GamePad.Interactive.csproj" Id="75df3e2b-4db7-4695-804e-c24baa78fb8a" />
+  <Project Path="src/GamePad.UI/GamePad.UI.csproj" />
+  <Project Path="tests/GamePad.Tests/GamePad.Tests.csproj" />
 </Solution>

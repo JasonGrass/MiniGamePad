@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="..\..\assets\gamepad.png" Link="Assets\gamepad.png"/>
+    <ProjectReference Include="..\GamePad.Controller\GamePad.Controller.csproj" />
+    <ProjectReference Include="..\GamePad.Interactive\GamePad.Interactive.csproj" />
+  </ItemGroup>
+</Project>

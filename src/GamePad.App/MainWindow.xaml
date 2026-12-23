@@ -1,0 +1,7 @@
+<Window x:Class="GamePad.App.MainWindow" Title="GamePad"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Icon="/Assets/GamePad.ico" WindowStyle="None" WindowState="Maximized" ResizeMode="NoResize"
+    Background="{StaticResource Ocean}" Foreground="{StaticResource Ink}"
+    UseLayoutRounding="True" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="15"
+    TextOptions.TextFormattingMode="Display"/>

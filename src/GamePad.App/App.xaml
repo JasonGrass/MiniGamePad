@@ -1,0 +1,8 @@
+<Application x:Class="GamePad.App.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <ResourceDictionary Source="/GamePad.UI;component/Styles/Theme.xaml"/>
+    </Application.Resources>
+</Application>
