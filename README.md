@@ -69,6 +69,8 @@
 
 ## 构建及测试
 
+**双击打包**　双击 [build/Package.bat](build/Package.bat) 即可生成 Release 安装包，输出到 `artifacts/installer/`。窗口会保留打包结果或错误信息，按任意键关闭。
+
 在 Windows 上安装 .NET 10 SDK 或可面向 .NET 10 的更新 SDK。可使用支持 WPF 和 `.slnx` 的 Visual Studio 打开 `GamePad.App.slnx`，设置 `GamePad.App` 为启动项目。生成安装包需要 Inno Setup 7（含简体中文语言文件）。在仓库根目录运行以下 PowerShell 命令。
 
 ```powershell
