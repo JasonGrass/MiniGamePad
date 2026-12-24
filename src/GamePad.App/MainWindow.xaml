@@ -4,4 +4,4 @@
     Icon="/Assets/GamePad.ico" WindowStyle="None" WindowState="Maximized" ResizeMode="NoResize"
     Background="{StaticResource Ocean}" Foreground="{StaticResource Ink}"
     UseLayoutRounding="True" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="15"
-    TextOptions.TextFormattingMode="Display"/>
+    TextOptions.TextFormattingMode="Ideal"/>
