@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using GamePad.Business;
 using GamePad.Business.Config;
@@ -59,7 +60,8 @@ internal static class Program
             var history = new GameHistory(root.FullName);
             var model = new MainViewModel(new GameListProvider(settings, history), settings,
                 history, new TestRunner(history));
-            var view = new MainView(model, settings);
+            var covers = new Queue<string?>();
+            var view = new MainView(model, settings, () => covers.Dequeue());
             int shutdownRequests = 0;
             view.ShutdownRequested += (_, _) => shutdownRequests++;
             window.Content = view;
@@ -82,6 +84,8 @@ internal static class Program
 
             await Press(up);
             Expect("PowerButton");
+            await Press(0x200);
+            Expect("PowerButton");
             await Press(0x4000);
             Check(model.Selected?.IsFavorite != true, "X on toolbar must not favorite a game");
             await Press(left);
@@ -90,12 +94,43 @@ internal static class Program
             Expect("PowerButton");
             await Press(down);
             Check(view.IsKeyboardFocused, "Return to library");
+            await Press(0x200);
             if (count > 0)
             {
+                var card = model.Selected!;
+                var tile = Buttons(view).Single(button => button.DataContext == card);
+                var menu = tile.ContextMenu!;
+                Check(menu.IsOpen && menu.DataContext == card, "RB must open the selected game menu");
+                Check(!menu.Items.OfType<MenuItem>().Any(i => i.IsHighlighted), "Menu opened with an action selected");
+                await Press(a);
+                Check(menu.IsOpen && !card.IsFavorite, "A on the guide performed an action");
+                var actions = menu.Items.OfType<MenuItem>().Where(i => i.IsEnabled).ToArray();
+                Check(actions.Select(i => i.Header).SequenceEqual(["收藏", "更换封面"]), "Wrong enabled menu actions");
+                var favorite = actions[0];
+                await Press(down);
+                Check(favorite.IsKeyboardFocused && favorite.ActualHeight >= 46 && favorite.FontSize >= 16,
+                    "Expected large, focused menu item");
+                await Press(down);
+                Check(actions[1].IsKeyboardFocused, "Change cover not reachable");
+                await Press(down);
+                Check(favorite.IsKeyboardFocused && model.Selected == card, "Disabled action or library received focus");
+                await Press(b);
+                Check(!menu.IsOpen && view.IsKeyboardFocused && model.Selected == card, "B did not return to game");
+                view.OnPad(1, pad.Read(0, 0, 0, Environment.TickCount64, 255));
+                pad.Read(0, 0, 0, Environment.TickCount64);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Check(menu.IsOpen && !favorite.IsHighlighted, "RT should reopen on the guide");
+                await Press(down);
+                await Press(a);
+                Check(!menu.IsOpen && card.IsFavorite && model.Selected == card, "A did not activate favorite");
+                await Press(0x4000);
                 await VerifyFavorites(view, model, Press);
+                await VerifyCoverRefresh(view, model, history);
+                await VerifyCoverMenu(view, model, root.FullName, covers, Press);
                 await Press(down);
                 Check(model.Selected != model.Cards[0], "Move to lower row");
             }
+            else Check(view.IsKeyboardFocused, "Empty library opened menu");
             var selected = model.Selected;
             await Press(y);
             Expect("PowerButton");
@@ -154,7 +189,7 @@ internal static class Program
         {
             menu.IsOpen = true;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            var item = (MenuItem)menu.Items[0];
+            var item = menu.Items.OfType<MenuItem>().First(i => i.IsEnabled);
             Check(Equals(item.Header, label), "Wrong favorite action");
             item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             menu.IsOpen = false;
@@ -189,10 +224,143 @@ internal static class Program
         if (!success) throw new InvalidOperationException(message);
     }
 
+    private static async Task VerifyCoverRefresh(MainView view, MainViewModel model, GameHistory history)
+    {
+        var card = model.Selected!;
+        history.SaveCapturedCover(card.Entry.Game, new(CoverQuality.Temporary, WidePng(Colors.Red)), 1);
+        card.CoverPath = history.Cover(card.Entry.Game);
+        await model.UpdatePreviewAsync();
+        var preview = (Image)view.FindName("Preview");
+        Check(CenterPixel(preview) == Colors.Red, "Temporary cover not shown");
+        await model.StartAsync(card, false);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        var tile = Buttons(view).Single(button => button.DataContext == card);
+        var cover = (Image)tile.Template.FindName("Cover", tile);
+        Check(CenterPixel(preview) == Colors.Blue, "Preview stale or off-center");
+        Check(CenterPixel(cover) == Colors.Blue, "Cover stale or off-center");
+
+        static Color CenterPixel(Image image)
+        {
+            var container = (FrameworkElement)VisualTreeHelper.GetParent(image);
+            var bitmap = new RenderTargetBitmap((int)container.ActualWidth, (int)container.ActualHeight,
+                96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(container);
+            var pixel = new byte[4];
+            bitmap.CopyPixels(new Int32Rect(bitmap.PixelWidth / 2, bitmap.PixelHeight / 2, 1, 1), pixel, 4, 0);
+            return Color.FromRgb(pixel[2], pixel[1], pixel[0]);
+        }
+    }
+
+    private static async Task VerifyCoverMenu(MainView view, MainViewModel model, string root,
+        Queue<string?> covers, Func<ushort, Task> press)
+    {
+        var card = model.Selected!;
+        var tile = Buttons(view).Single(button => button.DataContext == card);
+        var menu = tile.ContextMenu!;
+        menu.PlacementTarget = tile;
+        async Task Clear(bool enabled = true)
+        {
+            menu.PlacementTarget = tile;
+            menu.IsOpen = true;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var item = menu.Items.OfType<MenuItem>().SingleOrDefault(i => Equals(i.Header, "清除封面"));
+            Check(item != null && item.IsEnabled == enabled, "Missing or incorrectly enabled clear cover action");
+            if (enabled) item!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            menu.IsOpen = false;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+
+        await press(0x200);
+        await press(1);
+        Check(menu.IsOpen && Keyboard.FocusedElement is MenuItem { Header: "清除封面" },
+            "Up from the guide did not focus the last available action");
+        await press(0x1000);
+        Check(card.CoverPath == null && model.Preview == null, "Automatic cover was not cleared immediately");
+        await Clear(false);
+        var manual = Path.Combine(root, "manual.png");
+        File.WriteAllBytes(manual, WidePng(Colors.Green));
+        covers.Enqueue(manual);
+        await press(0x200);
+        await press(2);
+        await press(2);
+        Check(Keyboard.FocusedElement is MenuItem { Header: "更换封面" }, "Change action is out of order");
+        await press(0x1000);
+        Check(!menu.IsOpen && view.IsKeyboardFocused && model.Selected == card && covers.Count == 1
+            && card.CoverPath == null && model.Preview == null, "Controller opened the picker or changed the cover");
+        var tip = (FrameworkElement)view.FindName("CoverTip");
+        await Task.Delay(250);
+        Check(tip.IsVisible && tip.Opacity > .9 && !tip.IsHitTestVisible, "Expected a non-blocking cover tip");
+        await press(0x200);
+        Check(menu.IsOpen, "Tip blocked controller input");
+        await press(0x2000);
+        for (int i = 0; i < 40 && tip.IsVisible && tip.Opacity > 0; i++) await Task.Delay(100);
+        Check(!tip.IsVisible || tip.Opacity == 0, "Cover tip did not disappear");
+        Buttons(view).Single(button => Equals(button.Content, "更换封面")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(card.CoverPath == manual && model.Preview == manual, "Home cover button failed after the tip");
+        await press(0x200);
+        await press(1);
+        await press(0x1000);
+        Check(!menu.IsOpen && Keyboard.FocusedElement is Button { Name: "CancelButton" },
+            "Controller did not transfer focus to the confirmation dialog");
+        await press(0x2000);
+        Check(card.CoverPath == manual && view.IsKeyboardFocused, "B should cancel and return to library");
+        var other = model.Selected = model.Cards.First(c => c != card);
+        var replacement = Path.Combine(root, "replacement.png");
+        File.WriteAllBytes(replacement, WidePng(Colors.Blue));
+        foreach (var choice in new[] { null, replacement })
+        {
+            covers.Enqueue(choice);
+            menu.PlacementTarget = tile;
+            menu.IsOpen = true;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var change = menu.Items.OfType<MenuItem>().Single(i => Equals(i.Header, "更换封面"));
+            change.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            menu.IsOpen = false;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(card.CoverPath == (choice ?? manual) && model.Selected == other && other.CoverPath == null,
+                "Change cover affected the wrong game or lost the original on cancel");
+        }
+        Check(new GameHistory(root).Cover(card.Entry.Game) == replacement, "Changed cover was not persisted");
+        await Clear();
+        Check(Keyboard.FocusedElement is Button { Name: "CancelButton" }, "Expected safe default for manual cover");
+        await press(0x1000);
+        Check(card.CoverPath == replacement && model.Selected == other, "Cancel changed the cover or selection");
+        await Clear();
+        await press(1);
+        await press(0x1000);
+        Check(card.CoverPath == null && File.Exists(replacement) && model.Selected == other, "Wrong manual cover removal");
+        covers.Enqueue(manual);
+        Buttons(view).Single(button => Equals(button.Content, "更换封面")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(other.CoverPath == manual && model.Preview == manual, "Home cover button changed the wrong game");
+    }
+
+    private static byte[] WidePng(Color center)
+    {
+        // Wide screenshot with distinct side bands so left- or right-aligned cropping fails.
+        var pixels = new byte[320 * 120 * 4];
+        for (int i = 0; i < pixels.Length; i += 4)
+        {
+            int x = i / 4 % 320;
+            var color = x < 140 ? Colors.Yellow : x >= 180 ? Colors.Lime : center;
+            pixels[i] = color.B;
+            pixels[i + 1] = color.G;
+            pixels[i + 2] = color.R;
+            pixels[i + 3] = 255;
+        }
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(320, 120, 96, 96, PixelFormats.Bgra32,
+            null, pixels, 320 * 4)));
+        using var stream = new MemoryStream();
+        encoder.Save(stream);
+        return stream.ToArray();
+    }
+
     private sealed class TestRunner(GameHistory history) : IGameRunner
     {
         public Task RunAsync(LibraryGame item, GameSimulator simulator, bool resume)
         {
+            if (history.Cover(item.Game) != null)
+                history.SaveCapturedCover(item.Game, new(CoverQuality.Stable, WidePng(Colors.Blue)), 1);
             history.Played(item.Game.Id);
             return Task.CompletedTask;
         }

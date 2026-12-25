@@ -1,7 +1,10 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using GamePad.Business.Config;
 using GamePad.Controller;
@@ -19,16 +22,19 @@ public partial class MainView : UserControl
 
     private readonly MainViewModel _vm;
     private readonly GamePadConfigProvider _settings;
+    private readonly Func<string?> _pickCover;
     private Overlay? _dialog;
+    private ContextMenu? _gameMenu;
     private int _columns = 1;
     private bool _launching;
     private bool Large => _settings.Current.Layout == LibraryLayout.LargePreview;
     private Window Host => Window.GetWindow(this);
 
-    public MainView(MainViewModel model, GamePadConfigProvider settings)
+    public MainView(MainViewModel model, GamePadConfigProvider settings, Func<string?>? pickCover = null)
     {
         _vm = model;
         _settings = settings;
+        _pickCover = pickCover ?? PickCover;
         InitializeComponent();
         DataContext = model;
         model.PropertyChanged += (_, e) =>
@@ -99,6 +105,7 @@ public partial class MainView : UserControl
 
     private void FillRows()
     {
+        if (_gameMenu != null) _gameMenu.IsOpen = false;
         Library.Tag = _columns;
         Library.ItemsSource = _vm.Cards.Chunk(_columns).ToArray();
         UpdateState();
@@ -151,7 +158,7 @@ public partial class MainView : UserControl
 
     public void OnKeyboard(KeyEventArgs e)
     {
-        if (_vm.Running || _dialog != null || e.Handled) return;
+        if (_vm.Running || _dialog != null || _gameMenu != null || e.Handled) return;
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F)
         {
             Search.Focus();
@@ -179,6 +186,16 @@ public partial class MainView : UserControl
     private void Handle(Pad key)
     {
         if (_launching || _vm.Running) return;
+        if (_gameMenu is { IsOpen: true } menu)
+        {
+            HandleMenu(menu, key);
+            return;
+        }
+        if (key is Pad.RB or Pad.RT)
+        {
+            if (!Toolbar.IsKeyboardFocusWithin && _vm.Selected is { } card) OpenGameMenu(card);
+            return;
+        }
         if (key == Pad.X)
         {
             if (!Toolbar.IsKeyboardFocusWithin && _vm.Selected != null)
@@ -279,13 +296,20 @@ public partial class MainView : UserControl
         catch (Exception ex) { _vm.Error = ex.Message; }
     }
 
+    private string? PickCover()
+    {
+        var picker = new OpenFileDialog { Filter = "图片|*.jpg;*.jpeg;*.png;*.bmp" };
+        return picker.ShowDialog(Host) == true ? picker.FileName : null;
+    }
+
     private void CoverClicked(object sender, RoutedEventArgs e)
     {
-        if (_vm.Selected == null || _vm.Running) return;
+        var card = sender is MenuItem item ? item.DataContext as GameCardViewObject : _vm.Selected;
+        if (card == null || _vm.Running || _dialog != null) return;
         try
         {
-            var picker = new OpenFileDialog { Filter = "图片|*.jpg;*.jpeg;*.png;*.bmp" };
-            if (picker.ShowDialog(Host) == true) _vm.SetCover(picker.FileName);
+            if (_gameMenu != null) _gameMenu.IsOpen = false;
+            if (_pickCover() is { } path) _vm.SetCover(card, path);
         }
         catch (Exception ex) { _vm.Error = ex.Message; }
         finally { Focus(); }
@@ -297,10 +321,91 @@ public partial class MainView : UserControl
         Focus();
     }
 
+    private void OpenGameMenu(GameCardViewObject card)
+    {
+        // The selected row may have been virtualized since the last input.
+        Reveal();
+        Library.UpdateLayout();
+        if (FindTile(Library) is not { ContextMenu: { } menu } tile) return;
+        menu.PlacementTarget = tile;
+        menu.Placement = PlacementMode.Right;
+        menu.IsOpen = true;
+
+        Button? FindTile(DependencyObject parent)
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is Button button && button.DataContext == card) return button;
+                if (FindTile(child) is { } match) return match;
+            }
+            return null;
+        }
+    }
+
+    private void GameMenuOpened(object sender, RoutedEventArgs e)
+    {
+        _gameMenu = (ContextMenu)sender;
+        if (_gameMenu.Placement == PlacementMode.Right) _gameMenu.Focus();
+    }
+
+    private void GameMenuClosed(object sender, RoutedEventArgs e)
+    {
+        var menu = (ContextMenu)sender;
+        if (_gameMenu == menu) _gameMenu = null;
+        // Restore pointer placement for the next mouse right-click.
+        if (menu.Placement != PlacementMode.Right) return;
+        menu.ClearValue(ContextMenu.PlacementProperty);
+        menu.ClearValue(ContextMenu.PlacementTargetProperty);
+    }
+
+    private void HandleMenu(ContextMenu menu, Pad key)
+    {
+        if (key == Pad.B)
+        {
+            menu.IsOpen = false;
+            Focus();
+            return;
+        }
+        var items = menu.Items.OfType<MenuItem>().Where(item => item.IsEnabled).ToArray();
+        if (items.Length == 0) return;
+        int index = Array.FindIndex(items, item => item.IsHighlighted);
+        if (key == Pad.A && index >= 0)
+        {
+            if (items[index].Name == "ChangeCoverAction")
+            {
+                menu.IsOpen = false;
+                Focus();
+                CoverTip.BeginAnimation(OpacityProperty, (AnimationTimeline)Resources["TipFade"]);
+                return;
+            }
+            items[index].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            menu.IsOpen = false;
+        }
+        else if (key is Pad.Up or Pad.Down or Pad.Left or Pad.Right)
+        {
+            int step = key is Pad.Up or Pad.Left ? -1 : 1;
+            if (index < 0 && step < 0) index = 0;
+            items[(index + step + items.Length) % items.Length].Focus();
+        }
+    }
+
     private void FavoriteClicked(object sender, RoutedEventArgs e)
     {
         if (sender is MenuItem { DataContext: GameCardViewObject card })
             _vm.ToggleFavorite(card);
+    }
+
+    private async void ClearCoverClicked(object sender, RoutedEventArgs e)
+    {
+        if (_dialog != null || _vm.Running || sender is not MenuItem { DataContext: GameCardViewObject card }) return;
+        try
+        {
+            if (_vm.HasUserCover(card) && await ShowModal(new ChoiceDialog(
+                $"确定清除《{card.Name}》的手动封面吗？原图文件会保留。", "清除封面")) != true) return;
+            _vm.ClearCover(card);
+        }
+        catch (Exception ex) { _vm.Error = "清除封面失败。" + ex.Message; }
     }
 
     private void CardDoubleClicked(object sender, MouseButtonEventArgs e)

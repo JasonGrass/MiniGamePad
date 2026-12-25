@@ -38,6 +38,22 @@ public sealed class InputTests
         Assert.Equal(expected, new PadInput().Read((ushort)buttons, x, y, 0));
 
     [Fact]
+    public void RightBumperAndTriggerFireOnceUntilReleased()
+    {
+        var pad = new PadInput();
+        Assert.Equal(Pad.RB, pad.Read(0x200, 0, 0, 0));
+        Assert.Equal(Pad.None, pad.Read(0x200, 0, 0, 500));
+        Assert.Equal(Pad.None, pad.Read(0, 0, 0, 600, 20));
+        Assert.Equal(Pad.RT, pad.Read(0, 0, 0, 650, 180));
+        Assert.Equal(Pad.None, pad.Read(0, 0, 0, 1100, 255));
+        Assert.Equal(Pad.None, pad.Read(0, 0, 0, 1200, 75));
+        Assert.Equal(Pad.None, pad.Read(0, 0, 0, 1250, 150));
+        Assert.Equal(Pad.None, pad.Read(0, 0, 0, 1300, 10));
+        Assert.Equal(Pad.RT, pad.Read(0, 0, 0, 1400, 255));
+        Assert.Equal(Pad.B, pad.Read(0x2000, 0, 0, 1500, 255));
+    }
+
+    [Fact]
     public void FavoriteRequiresAReleaseBeforeTogglingAgain()
     {
         var pad = new PadInput();

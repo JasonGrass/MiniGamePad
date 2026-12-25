@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
-using System.IO;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading;
 using System.Threading.Tasks;
 using GamePad.Business;
@@ -17,20 +17,19 @@ namespace GamePad.App;
 // Only request frames from the HWND of the process we started. Never fall back to desktop capture.
 internal sealed class MesenCapture : IGameCapture
 {
-    public async Task CaptureAsync(Process process, string destination, CancellationToken token)
+    public async Task<CoverCaptureResult> CaptureAsync(Process process, long startedAt, CancellationToken token)
     {
+        var failed = new CoverCaptureResult(CoverQuality.Failed, []);
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 18362)
-            || !GraphicsCaptureSession.IsSupported()) return;
+            || !GraphicsCaptureSession.IsSupported()) return failed;
 
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(12));
-        token = deadline.Token;
+        long Elapsed() => Environment.TickCount64 - startedAt;
         nint window;
         do
         {
             await Task.Delay(100, token);
             process.Refresh();
-            if (process.HasExited) return;
+            if (process.HasExited || Elapsed() >= CoverCaptureStrategy.TimeoutMs) return failed;
             window = process.MainWindowHandle;
         } while (window == 0 || !process.MainWindowTitle.Contains("Mesen", StringComparison.OrdinalIgnoreCase));
 
@@ -47,66 +46,86 @@ internal sealed class MesenCapture : IGameCapture
         using var session = pool.CreateCaptureSession(item);
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041)) session.IsCursorCaptureEnabled = false;
         session.StartCapture();
-        // A fullscreen transition can paint into the initial, much smaller surface.
-        // Wait for it to settle and discard frames queued before the resize.
-        long stableSince = Environment.TickCount64;
-        while (!process.HasExited)
+        var strategy = new CoverCaptureStrategy();
+        long readyAt = Elapsed() + CoverCaptureStrategy.WindowSettleMs;
+        SoftwareBitmap? candidate = null;
+        byte[] pixels = [];
+        try
         {
-            await Task.Delay(100, token);
-            using var frame = pool.TryGetNextFrame();
-            if (frame == null || frame.ContentSize.Width < 160 || frame.ContentSize.Height < 120) continue;
-            if (frame.ContentSize.Width != size.Width || frame.ContentSize.Height != size.Height)
+            while (true)
             {
-                stableSince = Environment.TickCount64;
-                size = frame.ContentSize;
-                frame.Dispose();
-                pool.Recreate(device, format, 2, size);
-                continue;
+                long remaining = CoverCaptureStrategy.TimeoutMs - Elapsed();
+                if (remaining <= 0) break;
+                await Task.Delay((int)Math.Min(CoverCaptureStrategy.SampleIntervalMs, remaining), token);
+                if (process.HasExited) return failed;
+                if (Elapsed() >= CoverCaptureStrategy.TimeoutMs) break;
+                using var frame = LatestFrame(pool);
+                if (frame == null || frame.ContentSize.Width < 160 || frame.ContentSize.Height < 120) continue;
+                if (frame.ContentSize.Width != size.Width || frame.ContentSize.Height != size.Height)
+                {
+                    // Fullscreen transitions invalidate both the surface and the stability interval.
+                    size = frame.ContentSize;
+                    frame.Dispose();
+                    pool.Recreate(device, format, 2, size);
+                    readyAt = Elapsed() + CoverCaptureStrategy.WindowSettleMs;
+                    strategy = new CoverCaptureStrategy();
+                    candidate?.Dispose();
+                    candidate = null;
+                    continue;
+                }
+                if (Elapsed() < readyAt) continue;
+                var bitmap = await SoftwareBitmap.CreateCopyFromSurfaceAsync(frame.Surface).AsTask(token);
+                try
+                {
+                    int length = checked(bitmap.PixelWidth * bitmap.PixelHeight * 4);
+                    if (pixels.Length != length) pixels = new byte[length];
+                    bitmap.CopyToBuffer(pixels.AsBuffer());
+                    if (strategy.Observe(Elapsed(), MemoryMarshal.Cast<byte, uint>(pixels),
+                        bitmap.PixelWidth, bitmap.PixelHeight))
+                    {
+                        candidate?.Dispose();
+                        candidate = bitmap;
+                    }
+                }
+                finally
+                {
+                    if (bitmap != candidate) bitmap.Dispose();
+                }
+                if (strategy.Quality == CoverQuality.Stable) break;
             }
-            if (Environment.TickCount64 - stableSince < 350) continue;
-            using var bitmap = await SoftwareBitmap.CreateCopyFromSurfaceAsync(frame.Surface);
-            if (!HasPicture(bitmap)) continue;
-            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            using var stream = new InMemoryRandomAccessStream();
-            var png = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
-            png.SetSoftwareBitmap(bitmap);
-            if (bitmap.PixelWidth > 640)
-            {
-                png.BitmapTransform.ScaledWidth = 640;
-                png.BitmapTransform.ScaledHeight = (uint)(640 * bitmap.PixelHeight / bitmap.PixelWidth);
-            }
-            await png.FlushAsync();
-            stream.Seek(0);
-            using var reader = new DataReader(stream.GetInputStreamAt(0));
-            var bytes = new byte[await reader.LoadAsync((uint)stream.Size)];
-            reader.ReadBytes(bytes);
-            token.ThrowIfCancellationRequested();
-            var temp = destination + ".tmp";
-            await File.WriteAllBytesAsync(temp, bytes, token);
-            File.Move(temp, destination, true);
-            return;
+
+            if (candidate == null || process.HasExited) return failed;
+            return new(strategy.Quality, await EncodeAsync(candidate, token));
         }
+        finally { candidate?.Dispose(); }
     }
 
-    private static bool HasPicture(SoftwareBitmap image)
+    private static Direct3D11CaptureFrame? LatestFrame(Direct3D11CaptureFramePool pool)
     {
-        // Ignore window chrome and pillarboxing. Skip blank and nearly uniform startup frames.
-        var pixels = new Windows.Storage.Streams.Buffer((uint)(image.PixelWidth * image.PixelHeight * 4));
-        image.CopyToBuffer(pixels);
-        using var reader = DataReader.FromBuffer(pixels);
-        var data = new byte[pixels.Length];
-        reader.ReadBytes(data);
-        int min = 765, max = 0, bright = 0;
-        for (int y = 10; y < 90; y += 2)
-            for (int x = 20; x < 80; x += 2)
-            {
-                int i = 4 * ((y * image.PixelHeight / 100) * image.PixelWidth + x * image.PixelWidth / 100);
-                int intensity = data[i] + data[i + 1] + data[i + 2];
-                if (intensity > 110) bright++;
-                min = Math.Min(min, intensity);
-                max = Math.Max(max, intensity);
-            }
-        return bright > 40 && max - min > 120;
+        // The two-slot pool can queue an earlier scene between samples.
+        var first = pool.TryGetNextFrame();
+        if (first == null) return null;
+        if (pool.TryGetNextFrame() is not { } latest) return first;
+        first.Dispose();
+        return latest;
+    }
+
+    private static async Task<byte[]> EncodeAsync(SoftwareBitmap bitmap, CancellationToken token)
+    {
+        using var stream = new InMemoryRandomAccessStream();
+        var png = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream).AsTask(token);
+        png.SetSoftwareBitmap(bitmap);
+        if (bitmap.PixelWidth > 640)
+        {
+            png.BitmapTransform.ScaledWidth = 640;
+            png.BitmapTransform.ScaledHeight = (uint)(640 * bitmap.PixelHeight / bitmap.PixelWidth);
+        }
+        await png.FlushAsync().AsTask(token);
+        stream.Seek(0);
+        using var reader = new DataReader(stream.GetInputStreamAt(0));
+        var bytes = new byte[await reader.LoadAsync((uint)stream.Size).AsTask(token)];
+        reader.ReadBytes(bytes);
+        return bytes;
     }
 
     private static IDirect3DDevice CreateDevice()

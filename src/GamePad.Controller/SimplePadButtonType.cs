@@ -1,6 +1,6 @@
 namespace GamePad.Controller;
 
-public enum SimplePadButtonType { None, Up, Down, Left, Right, A, B, Start, Home, Y, X }
+public enum SimplePadButtonType { None, Up, Down, Left, Right, A, B, Start, Home, Y, X, RB, RT }
 
 public static class LibraryNavigation
 {

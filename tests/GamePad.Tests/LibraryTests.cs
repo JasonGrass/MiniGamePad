@@ -183,7 +183,13 @@ public sealed class LibraryTests : IDisposable
         history.ImportExistingCovers([game], simulator, default);
         var target = history.Resolve(game, simulator, true);
         Assert.Equal(1, File.ReadAllBytes(history.Cover(game.Game)!)[^1]);
+        Assert.True(history.NeedsCoverCapture(game.Game, false, 1));
         Assert.Equal(2, File.ReadAllBytes(target.Session!.Preview!)[^1]);
+        history.ClearCover(game.Game);
+        history = new GameHistory(_root);
+        history.ImportExistingCovers([game], simulator, default);
+        Assert.Null(history.Cover(game.Game));
+        Assert.Equal(2, File.ReadAllBytes(history.Resolve(game, simulator, true).Session!.Preview!)[^1]);
         var cover = FileAt("manual.png");
         history.SetCover(game.Game.Id, cover);
         Assert.Equal(cover, new GameHistory(_root).Cover(game.Game));

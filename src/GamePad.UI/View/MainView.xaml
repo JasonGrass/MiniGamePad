@@ -5,23 +5,131 @@
     Foreground="{StaticResource Ink}">
     <UserControl.Resources>
         <utils:LocalImage x:Key="LocalImage"/>
+        <DoubleAnimationUsingKeyFrames x:Key="TipFade" FillBehavior="Stop">
+            <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
+            <LinearDoubleKeyFrame KeyTime="0:0:0.12" Value="1"/>
+            <LinearDoubleKeyFrame KeyTime="0:0:2.75" Value="1"/>
+            <LinearDoubleKeyFrame KeyTime="0:0:3" Value="0"/>
+        </DoubleAnimationUsingKeyFrames>
         <Style x:Key="Tool" BasedOn="{StaticResource NavigationButton}" TargetType="Button">
             <Setter Property="Margin" Value="10,0,0,0"/>
             <Setter Property="Padding" Value="12,8"/>
             <Setter Property="Height" Value="42"/>
         </Style>
+        <Style x:Key="GameMenu" TargetType="ContextMenu">
+            <Setter Property="HasDropShadow" Value="False"/>
+            <Setter Property="FontFamily" Value="Segoe UI, Microsoft YaHei UI"/>
+            <Setter Property="UseLayoutRounding" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Grid Margin="10,8,10,12" MinWidth="232">
+                            <Border Background="{StaticResource Panel}" CornerRadius="15">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity=".45"/>
+                                </Border.Effect>
+                            </Border>
+                            <Border BorderBrush="#425C78" BorderThickness="1" CornerRadius="15"
+                                    Padding="7,5" Background="{StaticResource Panel}">
+                                <ItemsPresenter/>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="GameAction" TargetType="MenuItem">
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="MinHeight" Value="50"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="Row" CornerRadius="9" Background="Transparent" Padding="16,8">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}"
+                                           FontFamily="Segoe MDL2 Assets" FontWeight="Normal" FontSize="20"
+                                           VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{StaticResource Mint}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Ocean}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Row" Property="Background" Value="Transparent"/>
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                <Setter TargetName="Row" Property="Opacity" Value=".55"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <DataTemplate x:Key="Tile">
             <Button Margin="6" Padding="4" Background="Transparent" Click="CardClicked" MouseDoubleClick="CardDoubleClicked"
                     Focusable="False" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
                 <Button.ContextMenu>
-                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                    <ContextMenu Style="{StaticResource GameMenu}" Opened="GameMenuOpened" Closed="GameMenuClosed"
+                                 DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                        <MenuItem IsEnabled="False" Focusable="False" IsHitTestVisible="False"
+                                  AutomationProperties.Name="上下选择，A 确认，B 返回">
+                            <MenuItem.Template>
+                                <ControlTemplate TargetType="MenuItem">
+                                    <Border Margin="6,0,6,4" Padding="4,9,4,11" BorderThickness="0,0,0,1"
+                                            BorderBrush="{StaticResource Line}">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
+                                                    TextElement.FontSize="14" TextElement.Foreground="{StaticResource Muted}">
+                                            <StackPanel.Resources>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{StaticResource Control}"/>
+                                                    <Setter Property="CornerRadius" Value="6"/>
+                                                    <Setter Property="MinWidth" Value="23"/>
+                                                    <Setter Property="Padding" Value="4,2"/>
+                                                    <Setter Property="Margin" Value="0,0,5,0"/>
+                                                    <Setter Property="TextElement.Foreground" Value="{StaticResource Mint}"/>
+                                                    <Setter Property="TextElement.FontWeight" Value="Bold"/>
+                                                </Style>
+                                            </StackPanel.Resources>
+                                            <Border><TextBlock Text="↑↓"/></Border>
+                                            <TextBlock Text="选择" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                            <Border><TextBlock Text="A" TextAlignment="Center"/></Border>
+                                            <TextBlock Text="确认" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                            <Border><TextBlock Text="B" TextAlignment="Center"/></Border>
+                                            <TextBlock Text="返回" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+                                </ControlTemplate>
+                            </MenuItem.Template>
+                        </MenuItem>
                         <MenuItem Click="FavoriteClicked">
                             <MenuItem.Style>
-                                <Style TargetType="MenuItem">
+                                <Style TargetType="MenuItem" BasedOn="{StaticResource GameAction}">
                                     <Setter Property="Header" Value="收藏"/>
+                                    <Setter Property="Icon" Value="&#xE734;"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsFavorite}" Value="True">
                                             <Setter Property="Header" Value="取消收藏"/>
+                                            <Setter Property="Icon" Value="&#xE735;"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </MenuItem.Style>
+                        </MenuItem>
+                        <MenuItem x:Name="ChangeCoverAction" Header="更换封面" Icon="&#xEB9F;"
+                                  Style="{StaticResource GameAction}" Click="CoverClicked"/>
+                        <MenuItem Header="清除封面" Icon="&#xE74D;" Click="ClearCoverClicked">
+                            <MenuItem.Style>
+                                <Style TargetType="MenuItem" BasedOn="{StaticResource GameAction}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CoverPath}" Value="{x:Null}">
+                                            <Setter Property="IsEnabled" Value="False"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -54,6 +162,7 @@
                                             <TextBlock Text="{Binding Initials}" FontSize="39" FontWeight="Bold"
                                                 Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             <Image x:Name="Cover" Source="{Binding CoverPath, Converter={StaticResource LocalImage}}"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                 Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
                                         </Grid>
                                         <Border x:Name="FavoriteBadge" Visibility="Collapsed" IsHitTestVisible="False"
@@ -206,10 +315,22 @@
                 <TextBlock Text="{Binding Status}" Style="{StaticResource Hint}"/>
                 <TextBlock x:Name="PadStatus" Margin="22,0,0,0" Style="{StaticResource Hint}"/>
                 <TextBlock TextAlignment="Right" Foreground="{StaticResource Muted}" FontSize="14">
-                    <Run Foreground="{StaticResource Mint}">↑ ↓ ← →</Run>  选择　　<Run Foreground="{StaticResource Mint}">X</Run>  收藏 / 取消收藏　　<Run Foreground="{StaticResource Mint}">Y</Run>  定位电源　　<Run Foreground="{StaticResource Mint}">Enter / A</Run>  确认　　Esc / B  返回
+                    <Run Foreground="{StaticResource Mint}">↑ ↓ ← →</Run> 选择　 <Run Foreground="{StaticResource Mint}">RB / RT</Run> 菜单　 <Run Foreground="{StaticResource Mint}">X</Run> 收藏　 <Run Foreground="{StaticResource Mint}">Y</Run> 电源　 <Run Foreground="{StaticResource Mint}">Enter / A</Run> 确认　 Esc / B 返回
                 </TextBlock>
             </DockPanel>
         </Grid>
+        <Border x:Name="CoverTip" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,60"
+                Opacity="0" IsHitTestVisible="False" Background="#FA14263F" CornerRadius="12"
+                BorderBrush="#526E89" BorderThickness="1" Padding="20,13">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity=".45"/>
+            </Border.Effect>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE946;" FontSize="20"
+                           Foreground="{StaticResource Mint}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBlock Text="更换封面请使用鼠标或键盘" FontSize="17" FontWeight="SemiBold"/>
+            </StackPanel>
+        </Border>
         <Border x:Name="Shade" Padding="16" Background="#AC000714" Visibility="Collapsed"/>
     </Grid>
 </UserControl>

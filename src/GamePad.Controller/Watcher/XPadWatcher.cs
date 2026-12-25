@@ -73,7 +73,7 @@ public sealed class XPadWatcher : IDisposable
                     bool rightStick = Math.Max(Math.Abs((int)state.RX), Math.Abs((int)state.RY))
                         > Math.Max(Math.Abs((int)state.LX), Math.Abs((int)state.LY));
                     var key = inputs[i].Read(state.Buttons, rightStick ? state.RX : state.LX,
-                        rightStick ? state.RY : state.LY, now);
+                        rightStick ? state.RY : state.LY, now, state.RT);
                     if (key != SimplePadButtonType.None) Pressed?.Invoke(i + 1, key);
                 }
                 if (changed)

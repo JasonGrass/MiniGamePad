@@ -1,13 +1,19 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using System.Text.Json;
 using GamePad.Business.Models;
 using GamePad.Foundation;
+using Serilog;
 
 namespace GamePad.Business.Game;
 
-public sealed class GameProfile
+public sealed record GameProfile
 {
     public string? Cover { get; set; }
+    public bool CoverCleared { get; set; }
+    public string? IgnoredConfigCover { get; set; }
+    public int? CoverStrategyVersion { get; set; }
+    public string? CoverHash { get; set; }
     public string? OriginalRom { get; set; }
     public bool Isolated { get; set; }
     public DateTime? LastPlayed { get; set; }
@@ -52,7 +58,7 @@ public sealed class GameHistory
 
     public void ImportExistingCovers(IEnumerable<LibraryGame> entries, GameSimulator sim, CancellationToken token)
     {
-        // An old session has no startup frame. Freeze its screenshot once, then update only the detail pane.
+        // Import once as a temporary cover. Only a successful fresh launch can certify it.
         var folder = Mesen.RecentFolder(sim);
         if (!Directory.Exists(folder)) return;
         var archives = Directory.EnumerateFiles(folder, "*.rgd")
@@ -61,19 +67,92 @@ public sealed class GameHistory
         {
             token.ThrowIfCancellationRequested();
             if (!item.Sources.Any(p => archives.Contains(Path.GetFileNameWithoutExtension(p)))
-                || LastPlayed(item.Game.Id) != null || Cover(item.Game) != null) continue;
+                || LastPlayed(item.Game.Id) != null || _profiles.GetValueOrDefault(item.Game.Id)?.CoverCleared == true
+                || Cover(item.Game) != null) continue;
             var target = Resolve(item, sim);
             if (target.Session != null)
                 RecentSession.Read(target.Archive, FixedImage(item.Game.Id), target.Rom);
         }
     }
+
+    public string? UserCover(GameDescriptor game)
+    {
+        var profile = _profiles.GetValueOrDefault(game.Id);
+        if (File.Exists(profile?.Cover)) return profile.Cover;
+        if (string.Equals(profile?.IgnoredConfigCover, game.MainImagePath, StringComparison.OrdinalIgnoreCase)) return null;
+        return File.Exists(game.MainImagePath) ? game.MainImagePath : null;
+    }
+
     public string? Cover(GameDescriptor game)
     {
-        var manual = _profiles.GetValueOrDefault(game.Id)?.Cover;
-        if (File.Exists(manual)) return manual;
-        if (File.Exists(game.MainImagePath)) return game.MainImagePath;
+        if (UserCover(game) is { } manual) return manual;
+        if (_profiles.GetValueOrDefault(game.Id)?.CoverCleared == true) return null;
         var path = FixedImage(game.Id);
         return File.Exists(path) ? path : null;
+    }
+
+    public bool NeedsCoverCapture(GameDescriptor game, bool resume, int version)
+    {
+        if (resume || UserCover(game) != null) return false;
+        var profile = _profiles.GetValueOrDefault(game.Id);
+        if (profile?.CoverStrategyVersion != version || profile.CoverHash == null) return true;
+        // The cache can be cleared or repopulated from a save independently of history.json.
+        try
+        {
+            using var file = File.OpenRead(FixedImage(game.Id));
+            return Convert.ToHexString(SHA256.HashData(file)) != profile.CoverHash;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return true; }
+    }
+
+    public void SaveCapturedCover(GameDescriptor game, CoverCaptureResult result, int version)
+    {
+        if (result.Quality == CoverQuality.Failed || result.Png.Length == 0 || UserCover(game) != null) return;
+        var path = FixedImage(game.Id);
+        bool stable = result.Quality == CoverQuality.Stable;
+        if (!stable && Cover(game) != null) return;
+        AtomicFile.Write(path, result.Png);
+        var profile = Profile(game.Id);
+        profile.CoverCleared = false;
+        profile.CoverStrategyVersion = stable ? version : null;
+        profile.CoverHash = stable ? Convert.ToHexString(SHA256.HashData(result.Png)) : null;
+        try { Save(); }
+        catch
+        {
+            // The image was replaced, but its certification was not persisted.
+            profile.CoverStrategyVersion = null;
+            profile.CoverHash = null;
+            throw;
+        }
+    }
+
+    public void ClearCover(GameDescriptor game)
+    {
+        var previous = Profile(game.Id);
+        bool automatic = UserCover(game) == null;
+        // Keep the user's files and game_list.toml intact. A new configured path still takes effect.
+        _profiles[game.Id] = previous with
+        {
+            Cover = null,
+            IgnoredConfigCover = File.Exists(game.MainImagePath) ? game.MainImagePath : previous.IgnoredConfigCover,
+            CoverCleared = true,
+            CoverStrategyVersion = null,
+            CoverHash = null
+        };
+        try { Save(); }
+        catch
+        {
+            _profiles[game.Id] = previous;
+            throw;
+        }
+
+        // Only delete our own automatic cache. A locked file stays hidden until recapture.
+        if (!automatic) return;
+        try { File.Delete(FixedImage(game.Id)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(ex, "Cannot remove cached cover for {GameId}", game.Id);
+        }
     }
 
     public void SetCover(string id, string? path)

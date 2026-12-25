@@ -140,12 +140,21 @@ public partial class MainViewModel(GameListProvider library, GamePadConfigProvid
         catch (Exception ex) { if (version == _selection) Error = ex.Message; }
     }
 
-    public void SetCover(string path)
+    public void SetCover(GameCardViewObject card, string path)
     {
-        if (Selected == null) return;
-        history.SetCover(Selected.Id, path);
-        Selected.CoverPath = path;
-        _ = UpdatePreviewAsync();
+        history.SetCover(card.Id, path);
+        card.CoverPath = path;
+        if (Selected == card) _ = UpdatePreviewAsync();
+    }
+
+    public bool HasUserCover(GameCardViewObject card) => history.UserCover(card.Entry.Game) != null;
+
+    public void ClearCover(GameCardViewObject card)
+    {
+        if (Running || card.CoverPath == null) return;
+        history.ClearCover(card.Entry.Game);
+        card.CoverPath = null;
+        if (Selected == card) _ = UpdatePreviewAsync();
     }
 
     public bool CanResume(GameCardViewObject card) => settings.Current.Mesen() is { } sim &&
@@ -167,7 +176,13 @@ public partial class MainViewModel(GameListProvider library, GamePadConfigProvid
         {
             Running = false;
             Selected = Cards.FirstOrDefault(c => c.Id == card.Id) ?? Selected;
-            if (Selected != null) Selected.CoverPath = history.Cover(Selected.Entry.Game);
+            if (Selected != null)
+            {
+                // A new automatic cover can replace the image at exactly the same path.
+                Selected.CoverPath = null;
+                Preview = null;
+                Selected.CoverPath = history.Cover(Selected.Entry.Game);
+            }
             await UpdatePreviewAsync();
         }
     }
