@@ -53,6 +53,7 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,GamePad}"; Flags: n
 
 [Code]
 const
+  RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
   BackupSuffix = '.gamepad-previous';
   ReparsePoint = $400;
 
@@ -144,4 +145,14 @@ procedure DeinitializeSetup;
 begin
   FinishCleanup(False);
   if Staged <> nil then Staged.Free;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Command: String;
+begin
+  if CurUninstallStep <> usUninstall then Exit;
+  if RegQueryStringValue(HKCU, RunKey, 'GamePad.App', Command) and
+     (CompareText(Command, ExpandConstant('"{app}\{#AppExe}"')) = 0) then
+    RegDeleteValue(HKCU, RunKey, 'GamePad.App');
 end;

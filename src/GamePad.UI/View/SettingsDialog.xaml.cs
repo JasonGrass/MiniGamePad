@@ -9,6 +9,7 @@ using GamePad.Business;
 using GamePad.Business.Config;
 using GamePad.Business.Models;
 using GamePad.Foundation;
+using GamePad.UI.Utils;
 using Microsoft.Win32;
 using Pad = GamePad.Controller.SimplePadButtonType;
 
@@ -19,6 +20,8 @@ public partial class SettingsDialog : Overlay
     private readonly GamePadConfigProvider _settings;
     private readonly GamePadConfig _draft;
     private readonly GameSimulator _sim;
+    private readonly string? _originalStartupCommand;
+    private readonly bool _initialAutoStart;
     private bool _ready;
     private bool _discovered;
 
@@ -28,6 +31,17 @@ public partial class SettingsDialog : Overlay
         _draft = settings.Edit();
         _sim = _draft.Mesen() ?? new GameSimulator { SimulatorName = "Mesen", SimulatorType = GameSimulatorType.Mesen };
         InitializeComponent();
+        try
+        {
+            _originalStartupCommand = WindowsStartup.Read();
+            _initialAutoStart = string.Equals(_originalStartupCommand, WindowsStartup.Command(), StringComparison.OrdinalIgnoreCase);
+            AutoStart.IsChecked = _initialAutoStart;
+        }
+        catch (Exception ex)
+        {
+            AutoStart.IsEnabled = false;
+            AutoStartHint.Text = $"无法读取开机自启动设置。{ex.Message}";
+        }
         ShowFolders();
         Exe.Text = _sim.FilePath;
         Recent.Text = _sim.StateCacheFolder;
@@ -275,10 +289,28 @@ public partial class SettingsDialog : Overlay
             Mesen.BuildStart(_sim, "示例游戏.nes", false);
             if (!_draft.Simulators.Contains(_sim)) _draft.Simulators.Add(_sim);
 
-            _settings.Save(_draft);
+            SaveSettings();
             Finish(true);
         }
         catch (Exception ex) { ShowNotice(ex.Message); }
+    }
+
+    private void SaveSettings()
+    {
+        bool enabled = AutoStart.IsChecked == true;
+        bool changed = enabled != _initialAutoStart;
+        if (changed)
+        {
+            try { WindowsStartup.Write(enabled ? WindowsStartup.Command() : null); }
+            catch (Exception ex) { throw new IOException($"无法更改开机自启动设置。{ex.Message}", ex); }
+        }
+
+        try { _settings.Save(_draft); }
+        catch when (changed)
+        {
+            WindowsStartup.Write(_originalStartupCommand);
+            throw;
+        }
     }
 
     private void ShowNotice(string message) => Notice.Text = message;

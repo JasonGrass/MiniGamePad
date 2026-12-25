@@ -62,10 +62,10 @@
                             </Style.Triggers>
                         </Style>
                     </ListBox.ItemContainerStyle>
-                    <ListBoxItem ToolTip="外观布局">
+                    <ListBoxItem ToolTip="常规">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" Text="&#xECA5;" Width="42" TextAlignment="Center" VerticalAlignment="Center"/>
-                            <TextBlock Text="外观布局" Margin="6,0,0,0"/>
+                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" Text="&#xE713;" Width="42" TextAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBlock Text="常规" Margin="6,0,0,0"/>
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem ToolTip="游戏目录">
@@ -101,9 +101,12 @@
                 <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Padding="30,28,20,20">
                     <Grid x:Name="Pages">
                         <StackPanel>
-                            <TextBlock Text="外观布局" Style="{StaticResource Title}"/>
+                            <TextBlock Text="常规" Style="{StaticResource Title}"/>
+                            <CheckBox x:Name="AutoStart" Content="开机自启动" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="AutoStartHint" Text="登录 Windows 后自动打开 GamePad。" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+                            <TextBlock Text="外观布局" Style="{StaticResource Label}"/>
                             <TextBlock Text="选择游戏库的显示方式。切换布局会保留游戏记录和当前选择。" Style="{StaticResource Hint}"/>
-                            <UniformGrid Columns="2" Margin="0,30,0,0">
+                            <UniformGrid Columns="2" Margin="0,14,0,0">
                             <RadioButton x:Name="CoverGrid" Style="{StaticResource LayoutOption}" GroupName="Layout" AutomationProperties.Name="封面网格">
                                 <StackPanel>
                                     <Viewbox MaxHeight="132" Margin="0,0,0,16">

@@ -6,7 +6,7 @@
     <SelfContained>false</SelfContained>
     <ApplicationIcon>Assets\GamePad.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>2.0.5</Version>
+    <Version>2.0.6</Version>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\GamePad.ico" />
