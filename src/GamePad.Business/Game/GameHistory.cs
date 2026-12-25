@@ -11,6 +11,7 @@ public sealed class GameProfile
     public string? OriginalRom { get; set; }
     public bool Isolated { get; set; }
     public DateTime? LastPlayed { get; set; }
+    public DateTime? FavoritedAt { get; set; }
 }
 
 public sealed record LaunchTarget(string Rom, string? Patch, string Archive, bool Isolated, RecentSession? Session);
@@ -82,6 +83,21 @@ public sealed class GameHistory
     }
 
     public DateTime? LastPlayed(string id) => _profiles.GetValueOrDefault(id)?.LastPlayed;
+
+    public DateTime? FavoritedAt(string id) => _profiles.GetValueOrDefault(id)?.FavoritedAt;
+
+    public void SetFavorite(string id, bool favorite)
+    {
+        var profile = Profile(id);
+        var previous = profile.FavoritedAt;
+        profile.FavoritedAt = favorite ? DateTime.UtcNow : null;
+        try { Save(); }
+        catch
+        {
+            profile.FavoritedAt = previous;
+            throw;
+        }
+    }
 
     private GameProfile Profile(string id)
     {

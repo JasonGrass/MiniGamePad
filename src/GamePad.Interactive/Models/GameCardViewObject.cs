@@ -23,6 +23,9 @@ public partial class GameCardViewObject(LibraryGame entry, string? cover) : Obse
     private bool _isSelected;
 
     [ObservableProperty]
+    private bool _isFavorite;
+
+    [ObservableProperty]
     private string? _coverPath = cover;
 }
 

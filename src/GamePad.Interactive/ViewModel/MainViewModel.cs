@@ -7,9 +7,10 @@ using GamePad.Interactive.Models;
 namespace GamePad.Interactive.ViewModel;
 
 public partial class MainViewModel(GameListProvider library, GamePadConfigProvider settings,
-    GameHistory history, GameRunner runner) : ObservableObject
+    GameHistory history, IGameRunner runner) : ObservableObject
 {
     private List<GameCardViewObject> _all = [];
+    private readonly Dictionary<string, (bool Favorite, DateTime? Time)> _sortKeys = new();
     private int _selection;
     private CancellationTokenSource? _scan;
     private string _query = "";
@@ -35,6 +36,7 @@ public partial class MainViewModel(GameListProvider library, GamePadConfigProvid
             if (settings.Error != null) throw new InvalidOperationException(settings.Error);
             if (first)
             {
+                _sortKeys.Clear();
                 var cached = await library.Cached();
                 if (cts.IsCancellationRequested) return;
                 if (cached.Count > 0) await SetGamesAsync(cached, cts.Token);
@@ -65,7 +67,35 @@ public partial class MainViewModel(GameListProvider library, GamePadConfigProvid
             new GameCardViewObject(item, history.Cover(item.Game))).ToList(), token);
         token.ThrowIfCancellationRequested();
         _all = cards;
+        OrderLibrary();
+    }
+
+    private void OrderLibrary()
+    {
+        // A rescan can replace the cards. Keep this visit's order but show the live stars.
+        foreach (var card in _all)
+        {
+            var favorite = history.FavoritedAt(card.Id);
+            card.IsFavorite = favorite.HasValue;
+            _sortKeys.TryAdd(card.Id, (card.IsFavorite, favorite ?? history.LastPlayed(card.Id)));
+        }
+        _all = _all.OrderByDescending(card => _sortKeys[card.Id])
+            .ThenBy(card => card.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         Filter(_query);
+    }
+
+    public void ToggleFavorite(GameCardViewObject card)
+    {
+        if (Running) return;
+        try
+        {
+            history.SetFavorite(card.Id, !card.IsFavorite);
+            card.IsFavorite = !card.IsFavorite;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Error = "保存收藏状态失败。" + ex.Message;
+        }
     }
 
     public void Filter(string query)
@@ -130,6 +160,8 @@ public partial class MainViewModel(GameListProvider library, GamePadConfigProvid
         {
             var simulator = settings.Current.Mesen() ?? throw new InvalidOperationException("请先在设置中选择 Mesen。");
             await runner.RunAsync(card.Entry, simulator, resume);
+            _sortKeys.Clear();
+            OrderLibrary();
         }
         finally
         {

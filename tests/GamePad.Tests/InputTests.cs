@@ -30,11 +30,22 @@ public sealed class InputTests
     [InlineData(0, 12000, 300, Pad.None)]
     [InlineData(0x1008, 0, 0, Pad.A)]
     [InlineData(0x2000, 32767, 0, Pad.B)]
+    [InlineData(0x4000, 0, 0, Pad.X)]
     [InlineData(0x8000, 0, 0, Pad.Y)]
     [InlineData(0x10, 0, 0, Pad.Start)]
     [InlineData(0x400, 0, 0, Pad.Home)]
     public void NativeStatesProduceCommands(int buttons, int x, int y, Pad expected) =>
         Assert.Equal(expected, new PadInput().Read((ushort)buttons, x, y, 0));
+
+    [Fact]
+    public void FavoriteRequiresAReleaseBeforeTogglingAgain()
+    {
+        var pad = new PadInput();
+        Assert.Equal(Pad.X, pad.Read(0x4000, 0, 0, 0));
+        Assert.Equal(Pad.None, pad.Read(0x4000, 0, 0, 900));
+        Assert.Equal(Pad.None, pad.Read(0, 0, 0, 950));
+        Assert.Equal(Pad.X, pad.Read(0x4000, 0, 0, 1000));
+    }
 
     [Fact]
     public void DirectionsRepeatAndConfirmOnlyFiresOncePerPress()

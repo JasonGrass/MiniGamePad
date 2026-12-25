@@ -179,6 +179,12 @@ public partial class MainView : UserControl
     private void Handle(Pad key)
     {
         if (_launching || _vm.Running) return;
+        if (key == Pad.X)
+        {
+            if (!Toolbar.IsKeyboardFocusWithin && _vm.Selected != null)
+                _vm.ToggleFavorite(_vm.Selected);
+            return;
+        }
         if (key == Pad.Start) { OpenSettings(); return; }
         if (key == Pad.Y)
         {
@@ -289,6 +295,12 @@ public partial class MainView : UserControl
     {
         _vm.Selected = (GameCardViewObject)((Button)sender).DataContext;
         Focus();
+    }
+
+    private void FavoriteClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: GameCardViewObject card })
+            _vm.ToggleFavorite(card);
     }
 
     private void CardDoubleClicked(object sender, MouseButtonEventArgs e)

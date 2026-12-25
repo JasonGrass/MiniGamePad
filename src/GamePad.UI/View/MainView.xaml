@@ -13,6 +13,22 @@
         <DataTemplate x:Key="Tile">
             <Button Margin="6" Padding="4" Background="Transparent" Click="CardClicked" MouseDoubleClick="CardDoubleClicked"
                     Focusable="False" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+                <Button.ContextMenu>
+                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                        <MenuItem Click="FavoriteClicked">
+                            <MenuItem.Style>
+                                <Style TargetType="MenuItem">
+                                    <Setter Property="Header" Value="收藏"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                            <Setter Property="Header" Value="取消收藏"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </MenuItem.Style>
+                        </MenuItem>
+                    </ContextMenu>
+                </Button.ContextMenu>
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Ring" CornerRadius="15" Padding="3" BorderThickness="3" BorderBrush="Transparent">
@@ -40,6 +56,12 @@
                                             <Image x:Name="Cover" Source="{Binding CoverPath, Converter={StaticResource LocalImage}}"
                                                 Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
                                         </Grid>
+                                        <Border x:Name="FavoriteBadge" Visibility="Collapsed" IsHitTestVisible="False"
+                                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="7"
+                                                Background="#DB091425" Width="28" Height="28" CornerRadius="14">
+                                            <Path Fill="#FFD45A" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  Data="M 10,0 L 13,6.4 20,7.3 14.9,12.2 16.2,19 10,15.6 3.8,19 5.1,12.2 0,7.3 7,6.4 Z"/>
+                                        </Border>
                                     </Grid>
                                     <TextBlock x:Name="NameText" Grid.Row="1" Text="{Binding Name}" TextAlignment="Center"
                                         Margin="9,9,9,11" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
@@ -47,6 +69,9 @@
                             </Border>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                <Setter TargetName="FavoriteBadge" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Ring" Property="BorderBrush" Value="#7692AA"/>
                             </Trigger>
@@ -181,7 +206,7 @@
                 <TextBlock Text="{Binding Status}" Style="{StaticResource Hint}"/>
                 <TextBlock x:Name="PadStatus" Margin="22,0,0,0" Style="{StaticResource Hint}"/>
                 <TextBlock TextAlignment="Right" Foreground="{StaticResource Muted}" FontSize="14">
-                    <Run Foreground="{StaticResource Mint}">↑ ↓ ← →</Run>  选择　　<Run Foreground="{StaticResource Mint}">Y</Run>  定位电源　　<Run Foreground="{StaticResource Mint}">Enter / A</Run>  确认　　Esc / B  返回
+                    <Run Foreground="{StaticResource Mint}">↑ ↓ ← →</Run>  选择　　<Run Foreground="{StaticResource Mint}">X</Run>  收藏 / 取消收藏　　<Run Foreground="{StaticResource Mint}">Y</Run>  定位电源　　<Run Foreground="{StaticResource Mint}">Enter / A</Run>  确认　　Esc / B  返回
                 </TextBlock>
             </DockPanel>
         </Grid>

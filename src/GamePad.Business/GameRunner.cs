@@ -10,7 +10,12 @@ public interface IGameCapture
     Task CaptureAsync(Process process, string destination, CancellationToken token);
 }
 
-public sealed class GameRunner(GameHistory history, IGameCapture capture)
+public interface IGameRunner
+{
+    Task RunAsync(LibraryGame item, GameSimulator simulator, bool resume);
+}
+
+public sealed class GameRunner(GameHistory history, IGameCapture capture) : IGameRunner
 {
     private Process? _running;
 

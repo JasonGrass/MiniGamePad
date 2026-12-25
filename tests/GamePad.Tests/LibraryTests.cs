@@ -190,11 +190,31 @@ public sealed class LibraryTests : IDisposable
     }
 
     [Fact]
+    public void FavoritesRoundTripWithoutChangingPlayHistory()
+    {
+        FileAt("history.json", """{"id":{"LastPlayed":"2026-01-01T00:00:00Z"}}""");
+        var history = new GameHistory(_root);
+        var played = history.LastPlayed("id");
+        Assert.NotNull(played);
+        Assert.Null(history.FavoritedAt("id"));
+        history.SetFavorite("id", true);
+        var saved = new GameHistory(_root);
+        Assert.NotNull(saved.FavoritedAt("id"));
+        Assert.Equal(history.FavoritedAt("id"), saved.FavoritedAt("id"));
+        saved.SetFavorite("id", false);
+        var reopened = new GameHistory(_root);
+        Assert.Null(reopened.FavoritedAt("id"));
+        Assert.Equal(played, reopened.LastPlayed("id"));
+    }
+
+    [Fact]
     public void InvalidHistoryIsNotOverwritten()
     {
         var path = FileAt("history.json", "{");
         var history = new GameHistory(_root);
         Assert.NotNull(history.Error);
+        Assert.Throws<IOException>(() => history.SetFavorite("id", true));
+        Assert.Null(history.FavoritedAt("id"));
         Assert.Throws<IOException>(() => history.Played("id"));
         Assert.Equal("{", File.ReadAllText(path));
     }
