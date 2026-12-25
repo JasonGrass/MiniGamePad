@@ -71,6 +71,47 @@ public sealed class LibraryTests : IDisposable
     }
 
     [Fact]
+    public void SavedSettingsCanBeEditedAndReloaded()
+    {
+        FileAt("gamepad.toml", """
+            GameFolders = ["D:/old", "D:/keep"]
+            TopLevelOnly = []
+            Simulators = []
+            """);
+        var settings = new GamePadConfigProvider(_root);
+        settings.Load();
+        Assert.Null(settings.Error);
+        var draft = settings.Edit();
+        draft.GameFolders.Add("D:/nesgames");
+        draft.GameFolders.Remove("D:/old");
+        draft.TopLevelOnly.Add("D:/nesgames");
+        draft.Simulators.Add(new GameSimulator { SimulatorType = GameSimulatorType.Mesen });
+        Assert.DoesNotContain("D:/nesgames", settings.Current.GameFolders);
+        settings.Save(draft);
+
+        var saved = settings.Loader.Load();
+        Assert.Equal(["D:/keep", "D:/nesgames"], saved.GameFolders);
+        Assert.False(saved.Recursive("D:/nesgames"));
+        Assert.True(saved.TopLevelOnly.Remove("D:/nesgames"));
+        Assert.True(saved.Simulators.Remove(saved.Mesen()!));
+    }
+
+    [Fact]
+    public void LegacyGamesAndLabelsRemainEditableAfterLoading()
+    {
+        var config = Tomlet.TomletMain.To<GameListConfig>("""
+            [[Games]]
+            Name = "Original"
+            Labels = ["NES"]
+            """);
+        var game = Assert.Single(config.Games);
+        game.Labels.Add("Action");
+        Assert.Equal(["NES", "Action"], game.Labels);
+        config.Games.Add(new GameDescriptor { Name = "New" });
+        Assert.Equal(["Original", "New"], config.Games.Select(g => g.Name));
+    }
+
+    [Fact]
     public void IndexHandlesOverlappingFoldersContentAndRemoval()
     {
         var a = FileAt("A/test.nes", "A");

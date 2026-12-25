@@ -7,9 +7,9 @@ public enum LibraryLayout { CoverGrid, LargePreview }
 public class GamePadConfig
 {
     public LibraryLayout Layout { get; set; } = LibraryLayout.CoverGrid;
-    public IList<string> GameFolders { get; set; } = [];
-    public IList<string> TopLevelOnly { get; set; } = [];
-    public IList<GameSimulator> Simulators { get; set; } = [];
+    public List<string> GameFolders { get; set; } = [];
+    public List<string> TopLevelOnly { get; set; } = [];
+    public List<GameSimulator> Simulators { get; set; } = [];
 
     public GameSimulator? Mesen() =>
         Simulators.FirstOrDefault(s => s.SimulatorType == GameSimulatorType.Mesen);

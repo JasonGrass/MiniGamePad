@@ -9,5 +9,5 @@ namespace GamePad.Business.Game;
 
 public class GameListConfig
 {
-    public IList<GameDescriptor> Games { get; set; } = new List<GameDescriptor>(0);
+    public List<GameDescriptor> Games { get; set; } = [];
 }

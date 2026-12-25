@@ -16,7 +16,7 @@ public class GameDescriptor
 
     public string MainImagePath { get; set; } = "";
 
-    public IList<string> Labels { get; set; } = [];
+    public List<string> Labels { get; set; } = [];
 
     public DateTime? RecentlyPlayTime { get; set; }
 
