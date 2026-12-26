@@ -20,6 +20,23 @@ public sealed class LibraryTests : IDisposable
 
     public void Dispose() => Directory.Delete(_root, true);
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Layout = 'LargePreview'")]
+    public void FocusRecoveryDefaultsOnAndRemembersOptOut(string? existing)
+    {
+        if (existing != null) FileAt("gamepad.toml", existing);
+        var settings = new GamePadConfigProvider(_root);
+        settings.Load();
+        Assert.Null(settings.Error);
+        var draft = settings.Edit();
+        Assert.True(draft.AutoRestoreFocus);
+        draft.AutoRestoreFocus = false;
+        Assert.True(settings.Current.AutoRestoreFocus);
+        settings.Save(draft);
+        Assert.False(new GamePadConfigLoader(_root).Load().AutoRestoreFocus);
+    }
+
     [Fact]
     public void SettingsPreserveUnknownKeysOldEntriesAndUserData()
     {

@@ -51,6 +51,7 @@ public partial class SettingsDialog : Overlay
         PinWindow.IsChecked = _sim.AlwaysOnTop;
         Ratio.SelectedIndex = _sim.AspectRatio == "NoStretching" ? 1 : 0;
 
+        AutoRestoreFocus.IsChecked = _draft.AutoRestoreFocus;
         LargePreview.IsChecked = _draft.Layout == LibraryLayout.LargePreview;
         CoverGrid.IsChecked = LargePreview.IsChecked != true;
         SetPadStatus(status);
@@ -278,6 +279,7 @@ public partial class SettingsDialog : Overlay
     {
         try
         {
+            _draft.AutoRestoreFocus = AutoRestoreFocus.IsChecked == true;
             _draft.Layout = LargePreview.IsChecked == true ? LibraryLayout.LargePreview : LibraryLayout.CoverGrid;
             ReadInputs();
             if (_sim.FilePath.Length != 0 && _sim.FilePath != _settings.Current.Mesen()?.FilePath &&

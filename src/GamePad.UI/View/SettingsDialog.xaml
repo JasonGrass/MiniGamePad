@@ -104,6 +104,8 @@
                             <TextBlock Text="常规" Style="{StaticResource Title}"/>
                             <CheckBox x:Name="AutoStart" Content="开机自启动" HorizontalAlignment="Left"/>
                             <TextBlock x:Name="AutoStartHint" Text="登录 Windows 后自动打开 GamePad。" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+                            <CheckBox x:Name="AutoRestoreFocus" Content="全屏时自动获取和恢复焦点" HorizontalAlignment="Left" Margin="0,18,0,0"/>
+                            <TextBlock Text="每 2 秒检查一次，切换到其他程序后也会尝试返回游戏库。运行游戏或选择文件、文件夹时暂停。" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
                             <TextBlock Text="外观布局" Style="{StaticResource Label}"/>
                             <TextBlock Text="选择游戏库的显示方式。切换布局会保留游戏记录和当前选择。" Style="{StaticResource Hint}"/>
                             <UniformGrid Columns="2" Margin="0,14,0,0">

@@ -1,7 +1,9 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -70,6 +72,7 @@ internal static class Program
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             for (int i = 0; model.Busy && i < 100; i++) await Task.Delay(50);
             Check(window.IsActive && !model.Busy && model.Cards.Count == count, "Window or library not ready");
+            if (count == 0) await VerifyFocusRecovery(window, view, model);
 
             var pad = new PadInput();
             async Task Press(ushort buttons)
@@ -162,6 +165,72 @@ internal static class Program
         {
             if (window.IsVisible) window.Close();
             root.Delete(true);
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    private static async Task VerifyFocusRecovery(Window window, MainView view, MainViewModel model)
+    {
+        var peer = new Window { Title = "GamePad · 焦点测试", Width = 300, Height = 120 };
+        try
+        {
+            window.WindowStyle = WindowStyle.None;
+            window.WindowState = WindowState.Maximized;
+            var handle = new WindowInteropHelper(window).Handle;
+            peer.Show();
+            peer.Activate();
+            Check(peer.IsActive && !window.IsActive, "Test window must take focus");
+            for (int i = 0; GetForegroundWindow() != handle && i < 30; i++) await Task.Delay(100);
+            Check(window.IsActive && GetForegroundWindow() == handle, "Full-screen library did not regain focus");
+
+            async Task ExpectNoRecovery(string reason)
+            {
+                peer.Activate();
+                Check(peer.IsActive, "Test window must take focus");
+                await Task.Delay(2300);
+                Check(peer.IsActive, $"Library took focus during {reason}");
+            }
+
+            model.Running = true;
+            await ExpectNoRecovery("emulation");
+            model.Running = false;
+            ComponentDispatcher.PushModal();
+            try { await ExpectNoRecovery("a modal picker"); }
+            finally { ComponentDispatcher.PopModal(); }
+
+            window.Activate();
+            async Task ToggleSetting(bool expected)
+            {
+                view.OnPad(1, SimplePadButtonType.Start);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var dialog = (SettingsDialog)((Border)view.FindName("Shade")).Child;
+                var option = (CheckBox)dialog.FindName("AutoRestoreFocus");
+                Check(option.IsChecked == expected, "Wrong focus recovery setting");
+                option.Focus();
+                view.OnPad(1, SimplePadButtonType.A);
+                view.OnPad(1, SimplePadButtonType.Start);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Check(!dialog.IsVisible, "Saving settings failed");
+            }
+
+            await ToggleSetting(true);
+            await ExpectNoRecovery("opt-out");
+            window.Activate();
+            await ToggleSetting(false);
+            peer.Activate();
+            await Task.Delay(2300);
+            Check(window.IsActive && GetForegroundWindow() == handle, "Re-enabling focus recovery required a restart");
+            window.WindowState = WindowState.Normal;
+            await ExpectNoRecovery("windowed mode");
+        }
+        finally
+        {
+            peer.Close();
+            window.WindowStyle = WindowStyle.SingleBorderWindow;
+            window.Activate();
+            view.Focus();
         }
     }
 

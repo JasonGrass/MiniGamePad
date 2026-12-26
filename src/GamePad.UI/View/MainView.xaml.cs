@@ -1,8 +1,10 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -49,17 +51,46 @@ public partial class MainView : UserControl
         };
         var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
         clock.Tick += (_, _) => Clock.Text = DateTime.Now.ToString("HH:mm");
+        var focusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        focusTimer.Tick += (_, _) => RestoreFullScreenFocus();
         Clock.Text = DateTime.Now.ToString("HH:mm");
         Loaded += async (_, _) =>
         {
             clock.Start();
+            focusTimer.Start();
             ApplyLayout();
             Focus();
             await model.RefreshAsync(first: true);
             Reveal();
         };
-        Unloaded += (_, _) => clock.Stop();
+        Unloaded += (_, _) =>
+        {
+            clock.Stop();
+            focusTimer.Stop();
+        };
         UpdateState();
+    }
+
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    // WPF can report IsActive even when Windows denied a foreground request.
+    private static bool IsForeground(Window window)
+    {
+        var foreground = GetForegroundWindow();
+        return foreground != 0 && foreground == new WindowInteropHelper(window).Handle;
+    }
+
+    private void RestoreFullScreenFocus()
+    {
+        // WPF file and folder pickers run a nested modal loop that still dispatches timer ticks.
+        if (!_settings.Current.AutoRestoreFocus || _vm.Running || ComponentDispatcher.IsThreadModal) return;
+        var window = Host;
+        if (window is not { WindowStyle: WindowStyle.None, WindowState: WindowState.Maximized,
+            IsVisible: true, IsEnabled: true } || IsForeground(window)) return;
+
+        window.Activate();
+        Log.Information("Full-screen library focus recovery, foreground={Foreground}", IsForeground(window));
     }
 
     private void ApplyLayout()
@@ -138,7 +169,8 @@ public partial class MainView : UserControl
 
     public void OnPad(int slot, Pad key)
     {
-        if (!Host.IsActive || !Host.IsEnabled)
+        var window = Host;
+        if (!window.IsActive || !window.IsEnabled || !IsForeground(window))
         {
             if (key is Pad.A or Pad.Start)
                 Log.Information("XInput slot {Slot} {Key} ignored, window inactive or picker open", slot, key);

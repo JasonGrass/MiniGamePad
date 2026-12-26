@@ -1,4 +1,5 @@
 Layout = 'CoverGrid'
+AutoRestoreFocus = true
 GameFolders = ['D:\Games', 'E:\NES']
 TopLevelOnly = ['E:\NES']
 
