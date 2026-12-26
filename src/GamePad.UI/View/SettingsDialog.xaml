@@ -136,6 +136,8 @@
                             </UniformGrid>
                             <TextBlock Text="封面与预览" Style="{StaticResource Label}"/>
                             <TextBlock Text="列表使用固定封面，详情优先显示最近游玩的画面。你也可以在游戏库中手动更换封面。" Style="{StaticResource Hint}"/>
+                            <Button Content="在 GitHub 上查看 MiniGamePad ↗" HorizontalAlignment="Left"
+                                    Margin="0,18,0,0" Click="OpenGitHub"/>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="游戏目录" Style="{StaticResource Title}"/>

@@ -142,6 +142,15 @@ public partial class SettingsDialog : Overlay
         }
     }
 
+    private void OpenGitHub(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("https://github.com/JasonGrass/MiniGamePad") { UseShellExecute = true });
+        }
+        catch (Exception ex) { ShowNotice($"无法打开 GitHub。{ex.Message}"); }
+    }
+
     private void OpenLogs(object sender, RoutedEventArgs e)
     {
         try

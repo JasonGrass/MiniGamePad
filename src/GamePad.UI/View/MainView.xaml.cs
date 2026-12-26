@@ -10,6 +10,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using GamePad.Business.Config;
 using GamePad.Controller;
+using GamePad.Foundation;
 using GamePad.Interactive.Models;
 using GamePad.Interactive.ViewModel;
 using Microsoft.Win32;
@@ -25,6 +26,7 @@ public partial class MainView : UserControl
     private readonly MainViewModel _vm;
     private readonly GamePadConfigProvider _settings;
     private readonly Func<string?> _pickCover;
+    private readonly FocusRecoveryLog _focusLog = new(Log.Logger);
     private Overlay? _dialog;
     private ContextMenu? _gameMenu;
     private int _columns = 1;
@@ -67,6 +69,7 @@ public partial class MainView : UserControl
         {
             clock.Stop();
             focusTimer.Stop();
+            _focusLog.Reset();
         };
         UpdateState();
     }
@@ -84,13 +87,24 @@ public partial class MainView : UserControl
     private void RestoreFullScreenFocus()
     {
         // WPF file and folder pickers run a nested modal loop that still dispatches timer ticks.
-        if (!_settings.Current.AutoRestoreFocus || _vm.Running || ComponentDispatcher.IsThreadModal) return;
         var window = Host;
-        if (window is not { WindowStyle: WindowStyle.None, WindowState: WindowState.Maximized,
-            IsVisible: true, IsEnabled: true } || IsForeground(window)) return;
+        if (!_settings.Current.AutoRestoreFocus || _vm.Running || ComponentDispatcher.IsThreadModal ||
+            window is not { WindowStyle: WindowStyle.None, WindowState: WindowState.Maximized,
+                IsVisible: true, IsEnabled: true })
+        {
+            _focusLog.Reset();
+            return;
+        }
+
+        if (IsForeground(window))
+        {
+            _focusLog.Foreground(attempted: false);
+            return;
+        }
 
         window.Activate();
-        Log.Information("Full-screen library focus recovery, foreground={Foreground}", IsForeground(window));
+        if (IsForeground(window)) _focusLog.Foreground(attempted: true);
+        else _focusLog.Failed(Environment.TickCount64);
     }
 
     private void ApplyLayout()
