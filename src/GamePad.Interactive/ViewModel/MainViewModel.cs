@@ -25,6 +25,16 @@ public partial class MainViewModel(GameListProvider library, GamePadConfigProvid
     [ObservableProperty] private string _error = "";
     [ObservableProperty] private bool _running;
 
+    public FavoriteBackups Backups { get; } = new(settings, history);
+    public bool CanEditLibrary => !settings.Current.LibraryLocked && settings.Error == null;
+
+    public void RestoreFavorites(FavoriteRestore restore)
+    {
+        restore.Apply();
+        foreach (var card in _all)
+            card.IsFavorite = history.FavoritedAt(card.Id).HasValue;
+    }
+
     public async Task RefreshAsync(bool first = false, bool force = false)
     {
         _scan?.Cancel();
@@ -86,7 +96,7 @@ public partial class MainViewModel(GameListProvider library, GamePadConfigProvid
 
     public void ToggleFavorite(GameCardViewObject card)
     {
-        if (Running) return;
+        if (Running || !CanEditLibrary) return;
         try
         {
             history.SetFavorite(card.Id, !card.IsFavorite);
@@ -142,6 +152,7 @@ public partial class MainViewModel(GameListProvider library, GamePadConfigProvid
 
     public void SetCover(GameCardViewObject card, string path)
     {
+        if (Running || !CanEditLibrary) return;
         history.SetCover(card.Id, path);
         card.CoverPath = path;
         if (Selected == card) _ = UpdatePreviewAsync();
@@ -151,7 +162,7 @@ public partial class MainViewModel(GameListProvider library, GamePadConfigProvid
 
     public void ClearCover(GameCardViewObject card)
     {
-        if (Running || card.CoverPath == null) return;
+        if (Running || !CanEditLibrary || card.CoverPath == null) return;
         history.ClearCover(card.Entry.Game);
         card.CoverPath = null;
         if (Selected == card) _ = UpdatePreviewAsync();

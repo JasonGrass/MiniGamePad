@@ -13,6 +13,7 @@ using GamePad.Controller;
 using GamePad.Foundation;
 using GamePad.Interactive.Models;
 using GamePad.Interactive.ViewModel;
+using GamePad.UI.Utils;
 using Microsoft.Win32;
 using Serilog;
 using Pad = GamePad.Controller.SimplePadButtonType;
@@ -26,6 +27,7 @@ public partial class MainView : UserControl
     private readonly MainViewModel _vm;
     private readonly GamePadConfigProvider _settings;
     private readonly Func<string?> _pickCover;
+    private readonly Func<Window, bool> _onCurrentDesktop;
     private readonly FocusRecoveryLog _focusLog = new(Log.Logger);
     private Overlay? _dialog;
     private ContextMenu? _gameMenu;
@@ -34,11 +36,13 @@ public partial class MainView : UserControl
     private bool Large => _settings.Current.Layout == LibraryLayout.LargePreview;
     private Window Host => Window.GetWindow(this);
 
-    public MainView(MainViewModel model, GamePadConfigProvider settings, Func<string?>? pickCover = null)
+    public MainView(MainViewModel model, GamePadConfigProvider settings, Func<string?>? pickCover = null,
+        Func<Window, bool>? onCurrentDesktop = null)
     {
         _vm = model;
         _settings = settings;
         _pickCover = pickCover ?? PickCover;
+        _onCurrentDesktop = onCurrentDesktop ?? new VirtualDesktop().IsCurrent;
         InitializeComponent();
         DataContext = model;
         model.PropertyChanged += (_, e) =>
@@ -61,7 +65,7 @@ public partial class MainView : UserControl
             clock.Start();
             focusTimer.Start();
             ApplyLayout();
-            Focus();
+            if (_onCurrentDesktop(Host)) Focus();
             await model.RefreshAsync(first: true);
             Reveal();
         };
@@ -84,6 +88,14 @@ public partial class MainView : UserControl
         return foreground != 0 && foreground == new WindowInteropHelper(window).Handle;
     }
 
+    public bool TryActivateOnCurrentDesktop()
+    {
+        if (Host is not { IsVisible: true, IsEnabled: true } window ||
+            window.WindowState == WindowState.Minimized || !_onCurrentDesktop(window)) return false;
+        window.Activate();
+        return true;
+    }
+
     private void RestoreFullScreenFocus()
     {
         // WPF file and folder pickers run a nested modal loop that still dispatches timer ticks.
@@ -102,13 +114,19 @@ public partial class MainView : UserControl
             return;
         }
 
-        window.Activate();
+        if (!TryActivateOnCurrentDesktop())
+        {
+            _focusLog.Reset();
+            return;
+        }
         if (IsForeground(window)) _focusLog.Foreground(attempted: true);
         else _focusLog.Failed(Environment.TickCount64);
     }
 
     private void ApplyLayout()
     {
+        ChangeCoverButton.IsEnabled = _vm.CanEditLibrary;
+        EditHints.Text = _vm.CanEditLibrary ? "RB / RT 菜单　 X 收藏" : "收藏与封面已锁定";
         bool large = Large;
         SideColumn.Width = large ? new GridLength(0) : new GridLength(.66, GridUnitType.Star);
         Grid.SetRow(Details, large ? 0 : 1);
@@ -239,7 +257,7 @@ public partial class MainView : UserControl
         }
         if (key is Pad.RB or Pad.RT)
         {
-            if (!Toolbar.IsKeyboardFocusWithin && _vm.Selected is { } card) OpenGameMenu(card);
+            if (_vm.CanEditLibrary && !Toolbar.IsKeyboardFocusWithin && _vm.Selected is { } card) OpenGameMenu(card);
             return;
         }
         if (key == Pad.X)
@@ -332,7 +350,7 @@ public partial class MainView : UserControl
         if (_dialog != null || _vm.Running) return;
         try
         {
-            if (await ShowModal(new SettingsDialog(_settings, PadStatus.Text, page)) == true)
+            if (await ShowModal(new SettingsDialog(_settings, _vm, PadStatus.Text, page)) == true)
             {
                 ApplyLayout();
                 await _vm.RefreshAsync();
@@ -351,7 +369,7 @@ public partial class MainView : UserControl
     private void CoverClicked(object sender, RoutedEventArgs e)
     {
         var card = sender is MenuItem item ? item.DataContext as GameCardViewObject : _vm.Selected;
-        if (card == null || _vm.Running || _dialog != null) return;
+        if (card == null || _vm.Running || !_vm.CanEditLibrary || _dialog != null) return;
         try
         {
             if (_gameMenu != null) _gameMenu.IsOpen = false;
@@ -387,6 +405,11 @@ public partial class MainView : UserControl
             }
             return null;
         }
+    }
+
+    private void GameMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (!_vm.CanEditLibrary) e.Handled = true;
     }
 
     private void GameMenuOpened(object sender, RoutedEventArgs e)
@@ -444,7 +467,8 @@ public partial class MainView : UserControl
 
     private async void ClearCoverClicked(object sender, RoutedEventArgs e)
     {
-        if (_dialog != null || _vm.Running || sender is not MenuItem { DataContext: GameCardViewObject card }) return;
+        if (_dialog != null || _vm.Running || !_vm.CanEditLibrary ||
+            sender is not MenuItem { DataContext: GameCardViewObject card }) return;
         try
         {
             if (_vm.HasUserCover(card) && await ShowModal(new ChoiceDialog(
@@ -477,10 +501,15 @@ public partial class MainView : UserControl
             }
             Log.Information("Launching game {GameId}, resume={Resume}", card.Id, resume);
             await _vm.StartAsync(card, resume);
-            Host.Activate();
+            TryActivateOnCurrentDesktop();
         }
         catch (Exception ex) { _vm.Error = ex.Message; Log.Warning(ex, "Launch failed"); }
-        finally { _launching = false; Focus(); Reveal(); }
+        finally
+        {
+            _launching = false;
+            if (Host is { } window && IsForeground(window) && _onCurrentDesktop(window)) Focus();
+            Reveal();
+        }
     }
 
     private async void PowerClicked(object sender, RoutedEventArgs e)

@@ -24,8 +24,9 @@
             </Setter>
         </Style>
     </local:Overlay.Resources>
-    <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="16" Background="{StaticResource Ocean}">
-        <Grid>
+    <Grid>
+        <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="16" Background="{StaticResource Ocean}"/>
+        <Grid x:Name="SettingsBody" Margin="1">
             <Grid.ColumnDefinitions><ColumnDefinition x:Name="Pane" Width="208"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <DockPanel Background="#102139" ClipToBounds="True" Margin="4">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,22,0,20">
@@ -86,6 +87,18 @@
                             <TextBlock Text="输入与诊断" Margin="6,0,0,0"/>
                         </StackPanel>
                     </ListBoxItem>
+                    <ListBoxItem ToolTip="收藏备份" x:Name="BackupsTab">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" Text="&#xE74E;" Width="42" TextAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBlock Text="收藏备份" Margin="6,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem ToolTip="关于">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" Text="&#xE946;" Width="42" TextAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBlock Text="关于" Margin="6,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
                 </ListBox>
             </DockPanel>
             <DockPanel Grid.Column="1">
@@ -105,7 +118,9 @@
                             <CheckBox x:Name="AutoStart" Content="开机自启动" HorizontalAlignment="Left"/>
                             <TextBlock x:Name="AutoStartHint" Text="登录 Windows 后自动打开 GamePad。" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
                             <CheckBox x:Name="AutoRestoreFocus" Content="全屏时自动获取和恢复焦点" HorizontalAlignment="Left" Margin="0,18,0,0"/>
-                            <TextBlock Text="每 2 秒检查一次，切换到其他程序后也会尝试返回游戏库。运行游戏或选择文件、文件夹时暂停。" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+                            <TextBlock Text="每 2 秒检查一次，仅在游戏库所在的虚拟桌面上恢复焦点。运行游戏或选择文件、文件夹时暂停。" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+                            <CheckBox x:Name="LibraryLocked" Content="锁定收藏、封面和备份" HorizontalAlignment="Left" Margin="0,18,0,0"/>
+                            <TextBlock Text="锁定后不能修改收藏、手动更换或清除封面，也不能恢复收藏或删除备份。仍可正常游玩和新建备份。" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
                             <TextBlock Text="外观布局" Style="{StaticResource Label}"/>
                             <TextBlock Text="选择游戏库的显示方式。切换布局会保留游戏记录和当前选择。" Style="{StaticResource Hint}"/>
                             <UniformGrid Columns="2" Margin="0,14,0,0">
@@ -136,8 +151,6 @@
                             </UniformGrid>
                             <TextBlock Text="封面与预览" Style="{StaticResource Label}"/>
                             <TextBlock Text="列表使用固定封面，详情优先显示最近游玩的画面。你也可以在游戏库中手动更换封面。" Style="{StaticResource Hint}"/>
-                            <Button Content="在 GitHub 上查看 MiniGamePad ↗" HorizontalAlignment="Left"
-                                    Margin="0,18,0,0" Click="OpenGitHub"/>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="游戏目录" Style="{StaticResource Title}"/>
@@ -188,9 +201,59 @@
                             <TextBlock Text="自动检测 4 个 XInput 槽位。若未检测到手柄，请检查设备的 XInput 模式和驱动。日志记录连接、断开、错误码及游戏库导航。" Style="{StaticResource Hint}"/>
                             <Button Content="打开日志目录" HorizontalAlignment="Left" Margin="0,18,0,0" Click="OpenLogs"/>
                         </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="收藏备份" Style="{StaticResource Title}"/>
+                            <TextBlock Text="仅备份收藏和收藏时间。操作立即生效，取消设置不会撤销这些操作。" Style="{StaticResource Hint}"/>
+                            <TextBlock x:Name="BackupLockHint" Foreground="#FFC380" TextWrapping="Wrap" Margin="0,10,0,0"
+                                       Text="已锁定。请在常规中解除锁定并保存，再回来恢复或删除备份。"/>
+                            <TextBlock Text="备份名称 · 留空使用当前日期和时间" Style="{StaticResource Label}"/>
+                            <DockPanel Margin="0,0,0,22">
+                                <Button x:Name="CreateBackupButton" DockPanel.Dock="Right" Content="新建备份" Style="{StaticResource Primary}"
+                                        Click="CreateBackup" Margin="12,0,0,0"/>
+                                <TextBox x:Name="BackupName" MaxLength="64" AutomationProperties.Name="备份名称"/>
+                            </DockPanel>
+                            <TextBlock x:Name="EmptyBackups" Text="还没有收藏备份" Style="{StaticResource Hint}" HorizontalAlignment="Center" Margin="0,24"/>
+                            <ItemsControl x:Name="BackupList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource Panel}" Padding="18,14" CornerRadius="12" Margin="0,0,0,12">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" FontSize="17" FontWeight="SemiBold"/>
+                                                <WrapPanel Margin="0,5,0,12">
+                                                    <TextBlock Text="{Binding CreatedLocal, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" Style="{StaticResource Hint}"/>
+                                                    <TextBlock Text="{Binding Count, StringFormat='{}{0} 个收藏', TargetNullValue=无法读取此备份}" Style="{StaticResource Hint}" Margin="16,0,0,0"/>
+                                                </WrapPanel>
+                                                <WrapPanel IsEnabled="{Binding DataContext.CanEditLibrary, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
+                                                    <Button Content="合并恢复" IsEnabled="{Binding IsValid}" Foreground="{StaticResource Mint}" Click="MergeFavorites"/>
+                                                    <Button Content="完整还原" IsEnabled="{Binding IsValid}" Click="ReplaceFavorites" Margin="10,0"/>
+                                                    <Button Content="删除" Foreground="#FFB299" Click="DeleteBackup"/>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="关于" Style="{StaticResource Title}"/>
+                            <Border Background="{StaticResource Panel}" CornerRadius="14" Padding="24">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="/GamePad.UI;component/Assets/gamepad.png" Width="68" Height="68" Margin="0,0,18,0"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="GamePad" FontSize="24" FontWeight="Bold"/>
+                                            <TextBlock x:Name="AppVersion" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <Button Content="在 GitHub 上查看 MiniGamePad ↗" HorizontalAlignment="Left"
+                                            Margin="0,22,0,0" Click="OpenGitHub"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
                     </Grid>
                 </ScrollViewer>
             </DockPanel>
         </Grid>
-    </Border>
+        <Border x:Name="Confirmation" Background="#AC000714" CornerRadius="16" Visibility="Collapsed"/>
+    </Grid>
 </local:Overlay>

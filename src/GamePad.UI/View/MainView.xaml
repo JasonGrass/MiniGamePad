@@ -74,7 +74,8 @@
         </Style>
         <DataTemplate x:Key="Tile">
             <Button Margin="6" Padding="4" Background="Transparent" Click="CardClicked" MouseDoubleClick="CardDoubleClicked"
-                    Focusable="False" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+                    Focusable="False" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                    ContextMenuOpening="GameMenuOpening">
                 <Button.ContextMenu>
                     <ContextMenu Style="{StaticResource GameMenu}" Opened="GameMenuOpened" Closed="GameMenuClosed"
                                  DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
@@ -296,7 +297,7 @@
                                 <TextBlock x:Name="Caption" Text="{Binding Selected.Caption}" TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
                                 <TextBlock Text="{Binding Selected.Source}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}" FontSize="13" ToolTip="{Binding Selected.Source}"/>
                                 <DockPanel Margin="0,20,0,0">
-                                    <Button DockPanel.Dock="Right" Content="更换封面" Margin="12,0,0,0" Click="CoverClicked"/>
+                                    <Button x:Name="ChangeCoverButton" DockPanel.Dock="Right" Content="更换封面" Margin="12,0,0,0" Click="CoverClicked"/>
                                     <Button Style="{StaticResource Primary}" FontSize="17" Padding="8,12" Click="PlayClicked">
                                         <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE768;" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock Text="{Binding PlayText}"/></StackPanel>
                                     </Button>
@@ -315,7 +316,7 @@
                 <TextBlock Text="{Binding Status}" Style="{StaticResource Hint}"/>
                 <TextBlock x:Name="PadStatus" Margin="22,0,0,0" Style="{StaticResource Hint}"/>
                 <TextBlock TextAlignment="Right" Foreground="{StaticResource Muted}" FontSize="14">
-                    <Run Foreground="{StaticResource Mint}">↑ ↓ ← →</Run> 选择　 <Run Foreground="{StaticResource Mint}">RB / RT</Run> 菜单　 <Run Foreground="{StaticResource Mint}">X</Run> 收藏　 <Run Foreground="{StaticResource Mint}">Y</Run> 电源　 <Run Foreground="{StaticResource Mint}">Enter / A</Run> 确认　 Esc / B 返回
+                    <Run Foreground="{StaticResource Mint}">↑ ↓ ← →</Run> 选择　 <Run x:Name="EditHints" Foreground="{StaticResource Mint}"/>　 <Run Foreground="{StaticResource Mint}">Y</Run> 电源　 <Run Foreground="{StaticResource Mint}">Enter / A</Run> 确认　 Esc / B 返回
                 </TextBlock>
             </DockPanel>
         </Grid>

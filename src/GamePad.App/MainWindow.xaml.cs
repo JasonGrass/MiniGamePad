@@ -45,7 +45,7 @@ public partial class MainWindow : Window
                 {
                     last = 0;
                     Log.Information("XInput slot {Slot} double Guide, requesting Mesen close", slot);
-                    if (runner.CloseCurrent()) Activate();
+                    if (runner.CloseCurrent()) view.TryActivateOnCurrentDesktop();
                 }
                 else last = now;
                 return;

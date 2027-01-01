@@ -26,7 +26,7 @@ public sealed class GameHistory
 {
     private readonly string _root;
     private readonly string _file;
-    private readonly ConcurrentDictionary<string, GameProfile> _profiles;
+    private ConcurrentDictionary<string, GameProfile> _profiles;
     private readonly ConcurrentDictionary<string, string> _owners = new(StringComparer.OrdinalIgnoreCase);
     public string? Error { get; }
 
@@ -165,6 +165,26 @@ public sealed class GameHistory
 
     public DateTime? FavoritedAt(string id) => _profiles.GetValueOrDefault(id)?.FavoritedAt;
 
+    internal Dictionary<string, DateTime> Favorites()
+    {
+        if (Error != null) throw new IOException(Error);
+        return _profiles.Where(pair => pair.Value.FavoritedAt.HasValue)
+            .ToDictionary(pair => pair.Key, pair => pair.Value.FavoritedAt!.Value);
+    }
+
+    internal void RestoreFavorites(IReadOnlyDictionary<string, DateTime> favorites)
+    {
+        // Publish the new profiles only after the entire history has been safely written.
+        var next = new ConcurrentDictionary<string, GameProfile>(_profiles);
+        foreach (var (id, profile) in _profiles)
+            if (profile.FavoritedAt.HasValue && !favorites.ContainsKey(id))
+                next[id] = profile with { FavoritedAt = null };
+        foreach (var (id, time) in favorites)
+            next[id] = (next.GetValueOrDefault(id) ?? new GameProfile()) with { FavoritedAt = time };
+        Save(next);
+        _profiles = next;
+    }
+
     public void SetFavorite(string id, bool favorite)
     {
         var profile = Profile(id);
@@ -185,10 +205,10 @@ public sealed class GameHistory
         return profile;
     }
 
-    private void Save()
+    private void Save(ConcurrentDictionary<string, GameProfile>? profiles = null)
     {
         if (Error != null) throw new IOException(Error);
-        AtomicFile.Write(_file, JsonSerializer.Serialize(_profiles));
+        AtomicFile.Write(_file, JsonSerializer.Serialize(profiles ?? _profiles));
     }
 
     public LaunchTarget Resolve(LibraryGame item, GameSimulator sim, bool preview = false)

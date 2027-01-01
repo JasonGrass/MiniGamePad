@@ -32,6 +32,7 @@ internal static class Program
                 await Verify(LibraryLayout.CoverGrid, 12);
                 await Verify(LibraryLayout.LargePreview, 12);
                 await Verify(LibraryLayout.CoverGrid, 0);
+                await VerifyOtherDesktop();
                 app.Shutdown(0);
             }
             catch (Exception error)
@@ -130,6 +131,7 @@ internal static class Program
                 await VerifyFavorites(view, model, Press);
                 await VerifyCoverRefresh(view, model, history);
                 await VerifyCoverMenu(view, model, root.FullName, covers, Press);
+                await VerifyBackupAndLock(view, model, settings, Press);
                 await Press(down);
                 Check(model.Selected != model.Cards[0], "Move to lower row");
             }
@@ -170,6 +172,108 @@ internal static class Program
 
     [DllImport("user32.dll")]
     private static extern nint GetForegroundWindow();
+
+    private static async Task VerifyOtherDesktop()
+    {
+        var root = Directory.CreateTempSubdirectory("gamepad-desktop-");
+        var window = new Window { WindowStyle = WindowStyle.None, WindowState = WindowState.Maximized };
+        var peer = new Window { Title = "GamePad · 虚拟桌面测试", Width = 300, Height = 120 };
+        try
+        {
+            var settings = new GamePadConfigProvider(root.FullName);
+            var history = new GameHistory(root.FullName);
+            var model = new MainViewModel(new GameListProvider(settings, history), settings, history, new TestRunner(history));
+            bool current = false;
+            var view = new MainView(model, settings, onCurrentDesktop: _ => current);
+            window.Content = view;
+            window.Show();
+            peer.Show();
+            peer.Activate();
+            await Task.Delay(2300);
+            Check(!view.TryActivateOnCurrentDesktop() && peer.IsActive, "Took focus from another desktop");
+            current = true;
+            await Task.Delay(2300);
+            Check(window.IsActive, "Automatic recovery did not resume on return");
+            Console.WriteLine("PASS simulated desktop switch");
+        }
+        finally
+        {
+            peer.Close();
+            window.Close();
+            root.Delete(true);
+        }
+    }
+
+    private static async Task VerifyBackupAndLock(MainView view, MainViewModel model,
+        GamePadConfigProvider settings, Func<ushort, Task> press)
+    {
+        const ushort start = 0x10, a = 0x1000, b = 0x2000, up = 1, x = 0x4000;
+        SettingsDialog Dialog() => (SettingsDialog)((Border)view.FindName("Shade")).Child;
+        Button ActionButton(string label) => Buttons(Dialog()).Single(btn => Equals(btn.Content, label));
+        async Task OpenTab(int index)
+        {
+            await press(start);
+            ((ListBox)Dialog().FindName("Navigation")).SelectedIndex = index;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+        async Task SetLock(bool locked)
+        {
+            await OpenTab(0);
+            ((CheckBox)Dialog().FindName("LibraryLocked")).Focus();
+            await press(a);
+            await press(start);
+            for (int i = 0; model.Busy && i < 100; i++) await Task.Delay(50);
+            Check(settings.Current.LibraryLocked == locked && !model.Busy, "Failed to save lock state");
+        }
+
+        await OpenTab(5);
+        Check(((TextBlock)Dialog().FindName("AppVersion")).Text.Length > 3 &&
+            ActionButton("在 GitHub 上查看 MiniGamePad ↗").IsVisible, "Missing About content");
+        await press(b);
+        await SetLock(true);
+        var card = model.Selected!;
+        var favorite = card.IsFavorite;
+        var cover = card.CoverPath;
+        await press(x);
+        await press(0x200);
+        Check(view.IsKeyboardFocused && !((Button)view.FindName("ChangeCoverButton")).IsEnabled,
+            "Locked library allowed the edit menu or cover button");
+        model.SetCover(card, "changed");
+        model.ClearCover(card);
+        Check(card.IsFavorite == favorite && cover != null && card.CoverPath == cover, "Locked library changed");
+
+        await OpenTab(4);
+        ((TextBox)Dialog().FindName("BackupName")).Text = "节前";
+        ActionButton("新建备份").Focus();
+        await press(a);
+        var backup = model.Backups.List().Single();
+        var labels = Descendants<TextBlock>((ItemsControl)Dialog().FindName("BackupList")).Select(block => block.Text).ToList();
+        Check(labels.Contains("节前") && labels.Contains(backup.CreatedLocal.ToString("yyyy-MM-dd HH:mm:ss"))
+            && labels.Contains($"{backup.Count} 个收藏"), "Wrong backup details: " + string.Join(" | ", labels));
+        Check(!ActionButton("合并恢复").IsEnabled
+            && !ActionButton("完整还原").IsEnabled && !ActionButton("删除").IsEnabled, "Wrong locked backup actions");
+        await press(b);
+        await SetLock(false);
+        await press(x);
+        Check(model.Selected!.IsFavorite != favorite, "Unlock failed");
+        await OpenTab(4);
+        ActionButton("完整还原").Focus();
+        await press(a);
+        Check(Keyboard.FocusedElement is Button { Name: "CancelButton" }, "Restore should default to cancel");
+        await press(b);
+        Check(model.Selected.IsFavorite != favorite && Dialog().IsVisible, "Cancel restored or closed settings");
+        await press(a);
+        await press(up);
+        await press(a);
+        Check(model.Selected.IsFavorite == favorite, "Restore did not refresh star");
+        ActionButton("删除").Focus();
+        await press(a);
+        await press(up);
+        await press(a);
+        await press(b);
+        Check(model.Backups.List().Count == 0 && model.Selected.IsFavorite == favorite,
+            "Leaving settings reverted a confirmed action");
+    }
 
     private static async Task VerifyFocusRecovery(Window window, MainView view, MainViewModel model)
     {
@@ -234,13 +338,15 @@ internal static class Program
         }
     }
 
-    private static IEnumerable<Button> Buttons(DependencyObject element)
+    private static IEnumerable<Button> Buttons(DependencyObject element) => Descendants<Button>(element);
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject element) where T : DependencyObject
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
         {
             var child = VisualTreeHelper.GetChild(element, i);
-            if (child is Button button) yield return button;
-            else foreach (var nested in Buttons(child)) yield return nested;
+            if (child is T match) yield return match;
+            else foreach (var nested in Descendants<T>(child)) yield return nested;
         }
     }
 

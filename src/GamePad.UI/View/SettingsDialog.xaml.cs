@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
@@ -7,8 +8,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using GamePad.Business;
 using GamePad.Business.Config;
+using GamePad.Business.Game;
 using GamePad.Business.Models;
 using GamePad.Foundation;
+using GamePad.Interactive.ViewModel;
 using GamePad.UI.Utils;
 using Microsoft.Win32;
 using Pad = GamePad.Controller.SimplePadButtonType;
@@ -18,6 +21,7 @@ namespace GamePad.UI.View;
 public partial class SettingsDialog : Overlay
 {
     private readonly GamePadConfigProvider _settings;
+    private readonly MainViewModel _model;
     private readonly GamePadConfig _draft;
     private readonly GameSimulator _sim;
     private readonly string? _originalStartupCommand;
@@ -25,12 +29,20 @@ public partial class SettingsDialog : Overlay
     private bool _ready;
     private bool _discovered;
 
-    public SettingsDialog(GamePadConfigProvider settings, string status, int page)
+    public SettingsDialog(GamePadConfigProvider settings, MainViewModel model, string status, int page)
     {
         _settings = settings;
+        _model = model;
         _draft = settings.Edit();
         _sim = _draft.Mesen() ?? new GameSimulator { SimulatorName = "Mesen", SimulatorType = GameSimulatorType.Mesen };
         InitializeComponent();
+        BackupList.DataContext = model;
+        BackupLockHint.Visibility = model.CanEditLibrary ? Visibility.Collapsed : Visibility.Visible;
+        LibraryLocked.IsChecked = _draft.LibraryLocked;
+        var app = Assembly.GetEntryAssembly();
+        var version = app?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
+            ?? app?.GetName().Version?.ToString(3);
+        AppVersion.Text = $"版本 {version}";
         try
         {
             _originalStartupCommand = WindowsStartup.Read();
@@ -78,11 +90,19 @@ public partial class SettingsDialog : Overlay
             Pages.Children[i].Visibility = i == Navigation.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
         Scroll.ScrollToTop();
         if (_settings.Error == null) Notice.Text = "";
+        if (BackupsTab.IsSelected) LoadBackups();
         if (Navigation.SelectedIndex == 2 && !_discovered && !File.Exists(Exe.Text)) FindMesen();
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        // Let the inner confirmation handle Escape without dismissing settings.
+        if (Confirmation.Child == null) base.OnPreviewKeyDown(e);
     }
 
     private void KeyPressed(object sender, KeyEventArgs e)
     {
+        if (Confirmation.Child != null) return;
         if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
         {
             e.Handled = true;
@@ -102,6 +122,7 @@ public partial class SettingsDialog : Overlay
 
     public void OnPad(int slot, Pad key)
     {
+        if (Confirmation.Child is ChoiceDialog choice) { choice.OnPad(key); return; }
         LastInput.Text = $"手柄 {slot}    ·    {key}    ·    {DateTime.Now:HH:mm:ss}";
         if (key == Pad.B) { Finish(); return; }
         if (key == Pad.Start) { if (SaveButton.IsEnabled) Save(this, new()); return; }
@@ -140,6 +161,79 @@ public partial class SettingsDialog : Overlay
             };
             focused.MoveFocus(new(direction));
         }
+    }
+
+    private void LoadBackups()
+    {
+        try
+        {
+            var backups = _model.Backups.List();
+            BackupList.ItemsSource = backups;
+            EmptyBackups.Visibility = backups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch (Exception ex) { ShowNotice($"无法列出备份。{ex.Message}"); }
+    }
+
+    private void CreateBackup(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var backup = _model.Backups.Create(BackupName.Text);
+            BackupName.Clear();
+            ShowNotice($"已备份 {backup.Count} 个收藏。");
+            LoadBackups();
+            Scroll.ScrollToTop();
+        }
+        catch (Exception ex) { ShowNotice($"创建备份失败。{ex.Message}"); }
+    }
+
+    private async Task<bool> ConfirmBackupAction(Button source, string message, string action)
+    {
+        var choice = new ChoiceDialog(message, action);
+        SettingsBody.IsEnabled = false;
+        Confirmation.Child = choice;
+        Confirmation.Visibility = Visibility.Visible;
+        try { return await choice.Completion == true; }
+        finally
+        {
+            Confirmation.Child = null;
+            Confirmation.Visibility = Visibility.Collapsed;
+            SettingsBody.IsEnabled = true;
+            source.Focus();
+        }
+    }
+
+    private async void MergeFavorites(object sender, RoutedEventArgs e) => await Restore((Button)sender, true);
+    private async void ReplaceFavorites(object sender, RoutedEventArgs e) => await Restore((Button)sender, false);
+
+    private async Task Restore(Button source, bool merge)
+    {
+        if (source.DataContext is not FavoriteBackup backup || Confirmation.Child != null) return;
+        try
+        {
+            var restore = _model.Backups.PrepareRestore(backup.Id, merge);
+            string message = merge
+                ? $"合并「{backup.Name}」？将新增 {restore.Added} 个收藏，保留已有收藏。"
+                : $"完整还原「{backup.Name}」？将新增 {restore.Added} 个收藏，移除 {restore.Removed} 个收藏。";
+            if (!await ConfirmBackupAction(source, message, merge ? "合并恢复" : "完整还原")) return;
+            _model.RestoreFavorites(restore);
+            ShowNotice($"已恢复收藏，新增 {restore.Added} 个，移除 {restore.Removed} 个。");
+        }
+        catch (Exception ex) { ShowNotice($"恢复失败。{ex.Message}"); }
+    }
+
+    private async void DeleteBackup(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: FavoriteBackup backup } source || Confirmation.Child != null) return;
+        try
+        {
+            if (!await ConfirmBackupAction(source, $"删除备份「{backup.Name}」？当前收藏不会改变。", "删除备份")) return;
+            _model.Backups.Delete(backup.Id);
+            CreateBackupButton.Focus();
+            ShowNotice("已删除备份。");
+            LoadBackups();
+        }
+        catch (Exception ex) { ShowNotice($"删除失败。{ex.Message}"); }
     }
 
     private void OpenGitHub(object sender, RoutedEventArgs e)
@@ -289,6 +383,7 @@ public partial class SettingsDialog : Overlay
         try
         {
             _draft.AutoRestoreFocus = AutoRestoreFocus.IsChecked == true;
+            _draft.LibraryLocked = LibraryLocked.IsChecked == true;
             _draft.Layout = LargePreview.IsChecked == true ? LibraryLayout.LargePreview : LibraryLayout.CoverGrid;
             ReadInputs();
             if (_sim.FilePath.Length != 0 && _sim.FilePath != _settings.Current.Mesen()?.FilePath &&
